@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Cinzel:wght@500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
@@ -23,8 +23,24 @@
         .font-display {
             font-family: 'Playfair Display', Georgia, serif;
         }
+        .font-bodoni {
+            font-family: 'Bodoni Moda', serif;
+        }
+        .font-cormorant {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        .font-space {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .font-mono-tech {
+            font-family: 'Space Mono', monospace;
+        }
         .bg-heritage {
             background-color: #F6F1E8;
+        }
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 5rem;
         }
         body {
             color: #102A43;
@@ -157,6 +173,12 @@
         </div>
     </div>
 
+    @if(View::hasSection('full_bleed'))
+        <div class="w-full min-h-screen flex flex-col justify-between">
+            @include('components.broadcast-alerts')
+            @yield('content')
+        </div>
+    @else
     {{-- ======================================================= --}}
     {{-- TOP NAVBAR                                              --}}
     {{-- ======================================================= --}}
@@ -291,6 +313,7 @@
             </div>
         </div>
     </footer>
+    @endif
 
 @stack('scripts')
 @include('partials.sweetalert')
