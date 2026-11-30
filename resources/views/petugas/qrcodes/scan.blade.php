@@ -382,27 +382,6 @@
                         </div>
                     </template>
 
-                    {{-- FITUR E: TAG INSIDEN & CATATAN GATE --}}
-                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
-                        <label class="block text-[11px] font-bold text-slate-700">
-                            Catatan Gate & Label Khusus (Opsional)
-                        </label>
-                        <div class="flex flex-wrap gap-1.5">
-                            <template x-for="tag in ['VIP', 'Kursi Roda / Difabel', 'Barang Tertinggal', 'Kompensasi Tiket', 'Kendala Gate']" :key="tag">
-                                <button type="button" @click="selectedTag = (selectedTag === tag ? '' : tag)"
-                                        :class="selectedTag === tag ? 'bg-blue-600 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
-                                        class="px-2.5 py-1 rounded-lg text-[10px] font-semibold transition"
-                                        x-text="tag">
-                                </button>
-                            </template>
-                        </div>
-                        <input type="hidden" name="gate_incident_tag" :value="selectedTag">
-                        <textarea name="gate_notes" rows="2"
-                                  x-model="gateNotes"
-                                  placeholder="Catatan singkat gate (cth: Pengunjung butuh pendamping kursi roda)"
-                                  class="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-600"></textarea>
-                    </div>
-
                     <button type="submit"
                             id="btn-validate-submit"
                             class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition shadow">
@@ -423,8 +402,6 @@ function offlineScannerApp() {
     return {
         isOnline: navigator.onLine,
         scannedCode: '',
-        selectedTag: '',
-        gateNotes: '',
         matchedTicket: null,
         offlineTickets: [],
         offlineQueue: JSON.parse(localStorage.getItem('itihasa_offline_queue') || '[]'),
@@ -556,52 +533,87 @@ function offlineScannerApp() {
                     return;
                 }
 
-                // Cek manifes rombongan offline
+                // Cek manifes atau jumlah pax rombongan offline
                 let checkedNames = [];
-                if (cached.is_rombongan && Array.isArray(cached.manifest) && cached.manifest.length > 0) {
-                    if (this.selectedMembers.length === 0) {
-                        alert('Pilih minimal 1 anggota rombongan yang saat ini hadir.');
-                        return;
+                let paxEntered = 1;
+                if (cached.is_rombongan) {
+                    if (Array.isArray(cached.manifest) && cached.manifest.length > 0) {
+                        if (this.selectedMembers.length === 0) {
+                            alert('Pilih minimal 1 anggota rombongan yang saat ini hadir.');
+                            return;
+                        }
+                        checkedNames = this.selectedMembers;
+                        paxEntered = checkedNames.length;
+                    } else {
+                        const maxRemaining = Math.max(1, (cached.jumlah_anggota || 1) - (cached.scanned_pax || 0));
+                        const pax = parseInt(this.paxEntering, 10);
+                        if (isNaN(pax) || pax < 1 || pax > maxRemaining) {
+                            alert('Jumlah orang masuk harus minimal 1 dan tidak melebihi sisa kuota rombongan (' + maxRemaining + ' orang).');
+                            return;
+                        }
+                        paxEntered = pax;
+                        checkedNames = [cached.customer_name];
                     }
-                    checkedNames = this.selectedMembers;
                 } else {
                     checkedNames = [cached.customer_name];
                 }
 
-                this.confirmOfflineScan(cached, checkedNames);
+                this.confirmOfflineScan(cached, checkedNames, paxEntered);
                 return;
             }
 
             // KASUS 2: ONLINE
-            if (this.selectedRombongan && this.selectedMembers.length === 0) {
-                alert('Pilih minimal 1 anggota rombongan yang saat ini hadir.');
-                return;
-            }
-
             const form = document.getElementById('qr-form');
             form.querySelectorAll('input[name="manifest_checked[]"]').forEach(el => el.remove());
 
             if (this.selectedRombongan) {
-                this.selectedMembers.forEach(name => {
-                    const hiddenInput = document.createElement('input');
-                    hiddenInput.type = 'hidden';
-                    hiddenInput.name = 'manifest_checked[]';
-                    hiddenInput.value = name;
-                    form.appendChild(hiddenInput);
-                });
+                const hasManifest = Array.isArray(this.selectedRombongan.manifest) && this.selectedRombongan.manifest.length > 0;
+
+                if (hasManifest) {
+                    if (this.selectedMembers.length === 0) {
+                        alert('Pilih minimal 1 anggota rombongan yang saat ini hadir.');
+                        return;
+                    }
+
+                    this.selectedMembers.forEach(name => {
+                        const hiddenInput = document.createElement('input');
+                        hiddenInput.type = 'hidden';
+                        hiddenInput.name = 'manifest_checked[]';
+                        hiddenInput.value = name;
+                        form.appendChild(hiddenInput);
+                    });
+                } else {
+                    const maxRemaining = Math.max(1, (this.selectedRombongan.jumlah_anggota || 1) - (this.selectedRombongan.scanned_pax || 0));
+                    const pax = parseInt(this.paxEntering, 10);
+                    if (isNaN(pax) || pax < 1 || pax > maxRemaining) {
+                        alert('Jumlah orang masuk harus minimal 1 dan tidak melebihi sisa kuota rombongan (' + maxRemaining + ' orang).');
+                        return;
+                    }
+                }
             }
 
             form.submit();
         },
 
-        confirmOfflineScan(ticket, checkedNames) {
+        confirmOfflineScan(ticket, checkedNames, paxEntered = 1) {
             const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-            const existingScanned = ticket.scanned_manifest || [];
-            const mergedManifest = Array.from(new Set([...existingScanned, ...checkedNames]));
-            const isFull = mergedManifest.length >= (ticket.jumlah_anggota || 1);
+            const totalMembers = ticket.jumlah_anggota || 1;
+            const hasManifest = Array.isArray(ticket.manifest) && ticket.manifest.length > 0;
+
+            let newPax = 1;
+            let mergedManifest = ticket.scanned_manifest || [];
+
+            if (hasManifest) {
+                mergedManifest = Array.from(new Set([...mergedManifest, ...checkedNames]));
+                newPax = mergedManifest.length;
+            } else if (ticket.is_rombongan) {
+                newPax = Math.min(totalMembers, (ticket.scanned_pax || 0) + paxEntered);
+            }
+
+            const isFull = newPax >= totalMembers;
 
             ticket.scanned_manifest = mergedManifest;
-            ticket.scanned_pax = mergedManifest.length;
+            ticket.scanned_pax = newPax;
             ticket.is_fully_used = isFull;
             ticket.used_at = isFull ? nowTime : null;
 
@@ -610,16 +622,15 @@ function offlineScannerApp() {
             this.offlineQueue.push({
                 invoice_code: ticket.invoice_code,
                 scanned_at: new Date().toISOString(),
-                manifest_checked: checkedNames,
-                gate_incident_tag: this.selectedTag || null,
-                gate_notes: this.gateNotes || null,
+                manifest_checked: hasManifest ? checkedNames : [],
+                pax_entered: paxEntered,
             });
             localStorage.setItem('itihasa_offline_queue', JSON.stringify(this.offlineQueue));
 
             this.todayScansCount++;
-            this.todayPaxCount += checkedNames.length;
+            this.todayPaxCount += paxEntered;
 
-            this.showToast('success', 'Validasi Offline Berhasil', 'Tiket ' + ticket.invoice_code + ' (' + checkedNames.length + ' orang) tersimpan di antrean sinkronisasi.');
+            this.showToast('success', 'Validasi Offline Berhasil', 'Tiket ' + ticket.invoice_code + ' (' + paxEntered + ' orang) tersimpan di antrean sinkronisasi.');
 
             this.resetScannedCode();
         },

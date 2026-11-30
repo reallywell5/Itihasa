@@ -33,6 +33,7 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         html {
@@ -205,10 +206,24 @@
                         </a>
 
                         @auth
-                            <a href="{{ route('user.profile') }}" @click="open = false"
-                               class="flex items-center justify-between px-3 py-2.5 rounded-sm transition duration-300 {{ request()->routeIs('user.profile') ? 'bg-[#F8F7F4] text-[#8C3B2B] font-semibold' : 'text-[#5A5A5A] hover:bg-[#F8F7F4] hover:text-[#1A1A1A]' }}">
-                                <span>Profil &amp; Tiket Saya</span>
-                            </a>
+                            @if(in_array(Auth::user()->role, ['super_admin', 'admin']))
+                                <a href="{{ route('admin.dashboard') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm bg-[#1A1A1A] text-white font-semibold transition duration-300 hover:bg-[#8C3B2B]">
+                                    <span>🏛️ Panel Dashboard Admin</span>
+                                    <span class="text-xs text-[#B8860B]">→</span>
+                                </a>
+                            @elseif(Auth::user()->role === 'staff')
+                                <a href="{{ route('petugas.dashboard') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm bg-emerald-800 text-white font-semibold transition duration-300 hover:bg-emerald-900">
+                                    <span>📷 Dashboard Petugas Gate</span>
+                                    <span class="text-xs text-emerald-300">→</span>
+                                </a>
+                            @else
+                                <a href="{{ route('user.profile') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm transition duration-300 {{ request()->routeIs('user.profile') ? 'bg-[#F8F7F4] text-[#8C3B2B] font-semibold' : 'text-[#5A5A5A] hover:bg-[#F8F7F4] hover:text-[#1A1A1A]' }}">
+                                    <span>Profil &amp; Tiket Saya</span>
+                                </a>
+                            @endif
                         @endauth
                     </div>
                 </nav>
@@ -315,6 +330,31 @@
 
                     {{-- PROFILE / AUTH --}}
                     @auth
+                        @php
+                            $targetDashboard = route('user.profile');
+                            $dashboardTitle = 'Profil & Tiket Saya';
+                            if (in_array(Auth::user()->role, ['super_admin', 'admin'])) {
+                                $targetDashboard = route('admin.dashboard');
+                                $dashboardTitle = 'Panel Admin';
+                            } elseif (Auth::user()->role === 'staff') {
+                                $targetDashboard = route('petugas.dashboard');
+                                $dashboardTitle = 'Dashboard Petugas Gate';
+                            }
+                        @endphp
+
+                        @if(in_array(Auth::user()->role, ['super_admin', 'admin']))
+                            <a href="{{ route('admin.dashboard') }}"
+                               class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold border transition duration-300"
+                               :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'bg-white/15 text-white border-white/40 hover:bg-white hover:text-[#1A1A1A]' : 'bg-[#1A1A1A] text-white border-[#1A1A1A] hover:bg-[#8C3B2B] hover:border-[#8C3B2B]'">
+                                <span>🏛️ Panel Admin</span>
+                            </a>
+                        @elseif(Auth::user()->role === 'staff')
+                            <a href="{{ route('petugas.dashboard') }}"
+                               class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-900 transition duration-300 shadow-sm">
+                                <span>📷 Dashboard Gate</span>
+                            </a>
+                        @endif
+
                         @if(file_exists(app_path('Services/NotificationService.php')) && Route::has('notifications.index'))
                             @include('components.notification-bell')
                         @endif
@@ -328,8 +368,8 @@
                             </svg>
                         </a>
 
-                        <a href="{{ route('user.profile') }}"
-                           title="{{ Auth::user()->name }}"
+                        <a href="{{ $targetDashboard }}"
+                           title="{{ Auth::user()->name }} ({{ $dashboardTitle }})"
                            class="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs border transition duration-300 {{ request()->routeIs('user.profile') ? 'ring-2 ring-[#B8860B] ring-offset-1' : '' }}"
                            :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'bg-white/15 text-white border-white/40 hover:bg-white hover:text-[#1A1A1A]' : 'bg-[#1A1A1A] text-white border-[#1A1A1A] hover:bg-[#8C3B2B] hover:border-[#8C3B2B]'">
                             {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}

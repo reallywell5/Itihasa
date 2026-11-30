@@ -1,25 +1,43 @@
 @extends('layouts.app')
 
-@section('title', auth()->user()->isSuperAdmin() ? 'Direktori Museum' : 'Profil Museum')
+@section('title', auth()->user()->isSuperAdmin() ? 'Data Museum' : 'Profil Museum')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-5">
+<div class="max-w-7xl mx-auto space-y-4">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-purple-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Direktori & Manajemen Museum
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Data Museum
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                {{ auth()->user()->isSuperAdmin() ? 'Pantau seluruh museum mitra terdaftar di Indonesia, kontrol status operasional, serta kelola akun penanggung jawab masing-masing destinasi.' : 'Kelola informasi profil, fasilitas, jam buka, dan galeri museum Anda.' }}
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ auth()->user()->isSuperAdmin() ? 'Daftar seluruh museum yang terdaftar di aplikasi Itihasa.' : 'Kelola informasi profil, fasilitas, jam buka, dan galeri museum Anda.' }}
             </p>
+            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                    Total: {{ $totalMuseums ?? (method_exists($museums, 'total') ? $museums->total() : $museums->count()) }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                    Aktif: {{ $totalActive ?? 0 }}
+                </span>
+                @if(($totalRenovation ?? 0) > 0)
+                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                        Renovasi: {{ $totalRenovation }}
+                    </span>
+                @endif
+                @if(($totalInactive ?? 0) > 0)
+                    <span class="px-2 py-0.5 rounded-md bg-red-50 text-red-700 font-semibold text-[11px]">
+                        Nonaktif: {{ $totalInactive }}
+                    </span>
+                @endif
+            </div>
         </div>
 
         @if(auth()->user()->isSuperAdmin())
             <a href="{{ route('museums.create') }}"
-               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold shadow hover:bg-purple-700 transition shrink-0">
-                <span>+ Tambah Museum Baru</span>
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition shrink-0">
+                <span>+ Tambah Museum</span>
             </a>
         @endif
     </div>
@@ -30,41 +48,6 @@
             {{ session('success') }}
         </div>
     @endif
-
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Museum</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalMuseums ?? (method_exists($museums, 'total') ? $museums->total() : $museums->count()) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Mitra Terdaftar</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Aktif Buka</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $totalActive ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Reservasi normal</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-amber-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-amber-600 uppercase">Renovasi / Tutup</p>
-            <h2 class="text-2xl font-extrabold text-amber-700 mt-1">
-                {{ $totalRenovation ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Pemeliharaan berkala</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-red-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-red-600 uppercase">Nonaktif</p>
-            <h2 class="text-2xl font-extrabold text-red-700 mt-1">
-                {{ $totalInactive ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Kemitraan ditangguhkan</p>
-        </div>
-    </div>
 
     {{-- SEARCH & FILTER BAR --}}
     <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">

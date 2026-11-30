@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PaymentWebController;
 use App\Http\Controllers\Admin\PetugasController;
 use App\Http\Controllers\Admin\PromoController;
 use App\Http\Controllers\Admin\ReviewWebController;
+use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\SpecialDateController;
 use App\Http\Controllers\Admin\TicketWebController;
 use App\Http\Controllers\Admin\TransactionWebController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Petugas\PengunjungController;
 use App\Http\Controllers\Petugas\ProfileController as PetugasProfileController;
 use App\Http\Controllers\Petugas\QRCodeController;
 use App\Http\Controllers\Petugas\ScanController;
+use App\Http\Controllers\Petugas\ShiftHandoverController;
 use App\Http\Controllers\Petugas\ValidasiController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewReportController;
@@ -80,6 +82,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('bookings.cancel')
         ->middleware('auth');
 
+    // Fitur C Admin Museum / Pengunjung: Kebijakan Pengubahan Jadwal Mandiri (Reschedule Policy Engine)
+    Route::post('/bookings/{booking}/reschedule', [BookingController::class, 'reschedule'])
+        ->name('bookings.reschedule')
+        ->middleware('auth');
+
     Route::post('/reviews/{review}/report', [ReviewReportController::class, 'store'])
         ->name('reviews.report')
         ->middleware('auth');
@@ -121,14 +128,15 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::resource('tickets', TicketWebController::class);
     Route::resource('users', UserWebController::class)->middleware('super_admin');
 
-    // Fitur E Super Admin: Broadcast / Pengumuman Resmi Global
-    Route::post('/broadcasts/{broadcast}/toggle', [BroadcastController::class, 'toggle'])->name('admin.broadcasts.toggle')->middleware('super_admin');
-    Route::resource('broadcasts', BroadcastController::class)->names('admin.broadcasts')->middleware('super_admin');
+    // Fitur Broadcast / Pengumuman Resmi (Global Super Admin & Lokal Museum Admin)
+    Route::post('/broadcasts/{broadcast}/toggle', [BroadcastController::class, 'toggle'])->name('admin.broadcasts.toggle');
+    Route::resource('broadcasts', BroadcastController::class)->names('admin.broadcasts');
 
     Route::resource('payments', PaymentWebController::class)->only(['index', 'show']);
 
     // Fitur D Admin: Rekap Tutup Kas & Ekspor CSV
     Route::get('/transactions/rekap', [TransactionWebController::class, 'rekapKas'])->name('admin.transactions.rekap');
+    Route::get('/transactions/rekap/print', [TransactionWebController::class, 'printRekapKas'])->name('admin.transactions.rekap.print');
     Route::get('/transactions/export', [TransactionWebController::class, 'exportCsv'])->name('admin.transactions.export');
     Route::post('/transactions/pos', [TransactionWebController::class, 'posStore'])->name('admin.transactions.pos');
     Route::resource('transactions', TransactionWebController::class)->only(['index', 'show']);
@@ -136,9 +144,11 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::resource('galleries', GalleryWebController::class)
         ->only(['index', 'create', 'store', 'destroy']);
 
-    // Fitur B Admin: Balas Ulasan Pengunjung
+    // Fitur B & D Admin: Balas Ulasan & Pusat Moderasi Laporan Ulasan
     Route::post('/reviews/{review}/reply', [ReviewWebController::class, 'reply'])->name('admin.reviews.reply');
     Route::delete('/reviews/{review}/reply', [ReviewWebController::class, 'destroyReply'])->name('admin.reviews.reply.destroy');
+    Route::post('/reviews/{review}/dismiss-reports', [ReviewWebController::class, 'dismissReports'])->name('admin.reviews.dismiss-reports');
+    Route::post('/reviews/{review}/toggle-hide', [ReviewWebController::class, 'toggleHide'])->name('admin.reviews.toggle-hide');
     Route::resource('reviews', ReviewWebController::class)
         ->names('admin.reviews')
         ->only(['index', 'destroy']);
@@ -147,6 +157,10 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/special-dates', [SpecialDateController::class, 'index'])->name('admin.special-dates.index');
     Route::post('/special-dates', [SpecialDateController::class, 'store'])->name('admin.special-dates.store');
     Route::delete('/special-dates/{specialDate}', [SpecialDateController::class, 'destroy'])->name('admin.special-dates.destroy');
+
+    // Fitur Jadwal Kunjungan & Kesiapan Tempat (Hari Ini, Besok, & Hari Lainnya)
+    Route::get('/schedules', [ScheduleController::class, 'index'])->name('admin.schedules.index');
+    Route::get('/schedules/print', [ScheduleController::class, 'print'])->name('admin.schedules.print');
 
     // Fitur E Admin: Kode Promo & Kupon Diskon
     Route::post('/promos/{promo}/toggle', [PromoController::class, 'toggle'])->name('admin.promos.toggle');
@@ -172,6 +186,10 @@ Route::prefix('petugas')->middleware(['auth', 'petugas'])->group(function () {
 
     Route::get('/pengunjung', [PengunjungController::class, 'index'])->name('petugas.pengunjung');
     Route::get('/riwayat', [ScanController::class, 'riwayat'])->name('petugas.riwayat');
+
+    // Fitur Serah Terima Shift Kerja (Shift Handover & Cash Drawer)
+    Route::get('/shift-handover', [ShiftHandoverController::class, 'index'])->name('petugas.shift-handover.index');
+    Route::post('/shift-handover', [ShiftHandoverController::class, 'store'])->name('petugas.shift-handover.store');
 
     Route::get('/profil', [PetugasProfileController::class, 'index'])->name('petugas.profil');
     Route::get('/profil/edit', [PetugasProfileController::class, 'edit'])->name('petugas.profil.edit');

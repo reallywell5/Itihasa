@@ -66,4 +66,3 @@ class AdminProfileController extends Controller
             ->with('success', 'Profil dan informasi akun Anda berhasil diperbarui.');
     }
 }
-

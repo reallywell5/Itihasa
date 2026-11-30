@@ -34,10 +34,11 @@ class BookingController extends Controller
 
         $request->validate(array_merge([
             'visit_date' => 'required|date|after_or_equal:today',
+            'time_slot' => 'nullable|string|max:50',
             'nama_penanggung_jawab' => 'required|string|max:255',
             'jumlah_anggota' => 'required|integer|min:1',
             'kota_asal' => 'required|string|max:255',
-            'no_hp' => ['required', 'string', 'regex:/^[0-9+]{9,15}$/'],
+            'no_hp' => ['required', 'string', 'regex:/^(?:\+62[0-9]{9,12}|62[0-9]{9,12}|0[0-9]{9,12})$/'],
         ], $ticketRules), [
             'visit_date.required' => 'Tanggal kunjungan wajib diisi.',
             'visit_date.after_or_equal' => 'Tanggal kunjungan tidak boleh sebelum hari ini.',
@@ -45,8 +46,8 @@ class BookingController extends Controller
             'jumlah_anggota.required' => 'Jumlah anggota wajib diisi.',
             'jumlah_anggota.min' => 'Jumlah anggota minimal 1 orang.',
             'kota_asal.required' => 'Kota/Negara asal wajib diisi.',
-            'no_hp.required' => 'Nomor HP wajib diisi.',
-            'no_hp.regex' => 'Nomor HP hanya boleh berisi angka (9-15 digit).',
+            'no_hp.required' => 'Nomor WhatsApp / HP wajib diisi.',
+            'no_hp.regex' => 'Jumlah digit nomor WhatsApp tidak sesuai (umumnya 10–13 digit untuk awalan 08xx atau 11–14 digit untuk awalan 62).',
         ]);
 
         // Cek status operasional museum (Fitur C Super Admin)
@@ -188,6 +189,17 @@ class BookingController extends Controller
 
             $finalPrice = max(0, $total - $discountAmount);
 
+            $manifestInput = $request->input('manifest');
+            $manifestData = null;
+            if (! empty($manifestInput)) {
+                if (is_array($manifestInput)) {
+                    $manifestData = $manifestInput;
+                } elseif (is_string($manifestInput)) {
+                    $decoded = json_decode($manifestInput, true);
+                    $manifestData = is_array($decoded) ? $decoded : [$manifestInput];
+                }
+            }
+
             $booking = Booking::create([
                 'user_id' => Auth::id(),
                 'nama_penanggung_jawab' => $request->nama_penanggung_jawab,
@@ -199,6 +211,7 @@ class BookingController extends Controller
                 'promo_code' => $promoCode,
                 'discount_amount' => $discountAmount,
                 'visit_date' => $request->visit_date,
+                'time_slot' => $request->time_slot,
                 'adult_qty' => $adultQty,
                 'student_qty' => $studentQty,
                 'child_qty' => $childQty,
@@ -206,7 +219,7 @@ class BookingController extends Controller
                 'ticket_summary' => json_encode($ticketData),
                 'status' => 'pending',
                 'is_rombongan' => $isRombongan,
-                'manifest' => null,
+                'manifest' => $manifestData,
             ]);
 
             try {
@@ -404,5 +417,93 @@ class BookingController extends Controller
             ->route('user.profile')
             ->with('success', 'Booking berhasil dibatalkan.')
             ->with('swal_success', 'Booking berhasil dibatalkan.');
+    }
+
+    /**
+     * Fitur Kebijakan Pengubahan Jadwal Mandiri (Reschedule Policy Engine).
+     * Aturan: Status lunas/confirmed, kuota reschedule maks 1x, dan pengajuan minimal H-1 sebelum tanggal kunjungan awal.
+     */
+    public function reschedule(Request $request, Booking $booking)
+    {
+        if ($booking->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah jadwal booking ini.');
+        }
+
+        if (! $booking->isReschedulable()) {
+            $msg = 'Tiket tidak memenuhi syarat perubahan jadwal (pengubahan mandiri hanya berlaku untuk tiket aktif berstatus lunas, maksimal 1 kali, dan diajukan selambat-lambatnya H-1 sebelum tanggal kunjungan awal).';
+
+            return back()->with('error', $msg)->with('swal_error', $msg);
+        }
+
+        $request->validate([
+            'new_visit_date' => 'required|date|after:today',
+            'new_time_slot' => 'nullable|string|max:50',
+        ], [
+            'new_visit_date.required' => 'Tanggal kunjungan baru wajib dipilih.',
+            'new_visit_date.after' => 'Tanggal kunjungan baru harus di masa mendatang (minimal besok).',
+        ]);
+
+        $museum = $booking->museum;
+
+        if ($museum->isClosedOnDate($request->new_visit_date)) {
+            $msg = "Museum \"{$museum->name}\" tutup pada tanggal {$request->new_visit_date}. Silakan pilih tanggal lain.";
+
+            return back()->withInput()->with('error', $msg)->with('swal_error', $msg);
+        }
+
+        // Cek ketersediaan kuota tiket di tanggal baru
+        $ticketSummary = json_decode($booking->ticket_summary, true);
+        if (is_array($ticketSummary)) {
+            $specialDate = $museum->specialDateFor($request->new_visit_date);
+
+            foreach ($ticketSummary as $item) {
+                $ticketId = $item['ticket_id'] ?? null;
+                $qty = (int) ($item['qty'] ?? 0);
+                if (! $ticketId || $qty <= 0) {
+                    continue;
+                }
+
+                $ticket = $museum->tickets()->find($ticketId);
+                if ($ticket) {
+                    $slot = ($specialDate && $specialDate->quota_override !== null)
+                        ? (int) $specialDate->quota_override
+                        : (int) $ticket->slot;
+
+                    $sudahTerjual = $this->getSoldQty($ticket->id, $request->new_visit_date);
+                    $sisaKuota = max(0, $slot - $sudahTerjual);
+
+                    if ($qty > $sisaKuota) {
+                        $msg = "Kuota tiket \"{$ticket->ticket_name}\" pada tanggal {$request->new_visit_date} tidak mencukupi (sisa: {$sisaKuota}).";
+
+                        return back()->withInput()->with('error', $msg)->with('swal_error', $msg);
+                    }
+                }
+            }
+        }
+
+        DB::transaction(function () use ($booking, $request) {
+            $oldDate = $booking->visit_date;
+
+            $booking->update([
+                'visit_date' => $request->new_visit_date,
+                'time_slot' => $request->new_time_slot ?? $booking->time_slot,
+                'reschedule_count' => (int) $booking->reschedule_count + 1,
+                'original_visit_date' => $booking->original_visit_date ?? $oldDate,
+            ]);
+
+            // Catat log kejadian gate pada transaksi terkait untuk transparansi petugas
+            $booking->transactions()->update([
+                'gate_notes' => 'Jadwal kunjungan diubah mandiri oleh pengunjung dari '.
+                    Carbon::parse($oldDate)->translatedFormat('d M Y').
+                    ' ke '.Carbon::parse($request->new_visit_date)->translatedFormat('d M Y').
+                    ($request->new_time_slot ? " ({$request->new_time_slot})" : ''),
+            ]);
+        });
+
+        $formattedNewDate = Carbon::parse($request->new_visit_date)->translatedFormat('d F Y');
+        $msg = "Jadwal kunjungan Anda berhasil diubah menjadi {$formattedNewDate}".
+            ($request->new_time_slot ? " ({$request->new_time_slot})" : '').'. E-tiket Anda telah diperbarui.';
+
+        return back()->with('success', $msg)->with('swal_success', $msg);
     }
 }

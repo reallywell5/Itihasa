@@ -53,6 +53,24 @@
                         </span>
                     </div>
 
+                    @if($transaction->booking->time_slot)
+                        <div class="flex justify-between items-center py-2 border-b border-neutral-100 text-[#5A5A5A]">
+                            <span>Sesi Waktu</span>
+                            <span class="font-semibold text-[#1A1A1A] bg-[#F8F7F4] px-2.5 py-0.5 rounded-sm border border-neutral-200 text-[11px]">
+                                {{ $transaction->booking->time_slot }}
+                            </span>
+                        </div>
+                    @endif
+
+                    @if($transaction->booking->reschedule_count > 0)
+                        <div class="flex justify-between items-center py-2 border-b border-neutral-100 text-[#5A5A5A]">
+                            <span>Status Perubahan Jadwal</span>
+                            <span class="font-semibold text-[#8C3B2B] bg-amber-50 px-2.5 py-0.5 rounded-sm border border-amber-200 text-[11px]" title="Jadwal awal: {{ $transaction->booking->original_visit_date ? \Carbon\Carbon::parse($transaction->booking->original_visit_date)->translatedFormat('d M Y') : '-' }}">
+                                Diubah Mandiri (1x)
+                            </span>
+                        </div>
+                    @endif
+
                     <div class="flex justify-between items-center py-2 border-b border-neutral-100 text-[#5A5A5A]">
                         <span>Metode Pembayaran</span>
                         <span class="font-semibold text-[#1A1A1A] capitalize">
@@ -142,6 +160,65 @@
                    class="w-full flex justify-center py-3 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
                     Lihat QR Ticket
                 </a>
+
+                @if($transaction->booking->isReschedulable())
+                    <div x-data="{ openReschedule: false }">
+                        <button type="button" @click="openReschedule = true"
+                                class="mt-2.5 w-full flex justify-center items-center gap-1.5 py-3 rounded-sm border border-[#B8860B]/50 bg-amber-50/70 text-[#8C3B2B] font-semibold text-xs uppercase tracking-wider hover:bg-amber-100/80 transition duration-300">
+                            <span>Ubah Jadwal Kunjungan</span>
+                        </button>
+
+                        {{-- MODAL RESCHEDULE --}}
+                        <div x-show="openReschedule" x-cloak
+                             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+                            <div @click.away="openReschedule = false" class="bg-white rounded-sm max-w-md w-full p-6 shadow-2xl text-left border border-neutral-200">
+                                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                                    <h3 class="font-serif text-base font-semibold text-[#1A1A1A]">Ubah Jadwal Kunjungan Mandiri</h3>
+                                    <button type="button" @click="openReschedule = false" class="text-[#5A5A5A] hover:text-[#1A1A1A] text-lg font-semibold leading-none">&times;</button>
+                                </div>
+
+                                <form method="POST" action="{{ route('bookings.reschedule', $transaction->booking->id) }}" class="mt-4 space-y-4">
+                                    @csrf
+                                    <div class="bg-[#F8F7F4] rounded-sm p-3 border border-neutral-200 text-[11px] text-[#5A5A5A] leading-relaxed">
+                                        <strong class="text-[#1A1A1A]">Kebijakan Pengubahan Jadwal:</strong> Maksimal dilakukan 1 kali dan paling lambat H-1 sebelum tanggal kunjungan awal. Kuota tiket pada tanggal baru harus tersedia.
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Pilih Tanggal Baru <span class="text-[#8C3B2B]">*</span></label>
+                                        <input type="date" name="new_visit_date" required min="{{ \Carbon\Carbon::tomorrow()->toDateString() }}"
+                                               class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-sm focus:bg-white focus:border-[#B8860B] focus:outline-none transition">
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Pilih Sesi Waktu Baru</label>
+                                        <select name="new_time_slot" class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-sm focus:bg-white focus:border-[#B8860B] focus:outline-none transition">
+                                            @foreach(($transaction->booking->museum ?? \App\Models\Museum::find($transaction->booking->museum_id))->getTimeSlots() as $slot)
+                                                <option value="{{ $slot['time'] }}" {{ ($transaction->booking->time_slot === $slot['time']) ? 'selected' : '' }}>
+                                                    {{ $slot['label'] }} ({{ $slot['time'] }} WIB)
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class="pt-2 flex items-center justify-end gap-2">
+                                        <button type="button" @click="openReschedule = false"
+                                                class="px-4 py-2.5 rounded-sm border border-neutral-300 text-xs font-semibold text-[#5A5A5A] hover:bg-[#F8F7F4] transition">
+                                            Batal
+                                        </button>
+                                        <button type="submit"
+                                                class="px-4 py-2.5 rounded-sm bg-[#1A1A1A] text-white text-xs font-semibold hover:bg-[#B8860B] transition duration-300">
+                                            Simpan Jadwal Baru
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @elseif($transaction->booking->reschedule_count >= 1)
+                    <div class="mt-2.5 p-2.5 rounded-sm bg-white border border-neutral-200 text-[11px] text-[#5A5A5A] text-center">
+                        Batas maksimal 1x pengubahan jadwal telah digunakan.
+                    </div>
+                @endif
 
                 <a href="{{ route('user.profile') }}"
                    class="mt-2.5 w-full flex justify-center py-3 rounded-sm border border-neutral-300 text-[#1A1A1A] font-semibold text-xs uppercase tracking-wider hover:bg-white transition duration-300">

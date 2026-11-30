@@ -10,6 +10,38 @@
 
 <div class="pb-12 pt-2">
 
+    {{-- PENGUMUMAN RESMI MUSEUM / NASIONAL --}}
+    @if(isset($activeBroadcasts) && $activeBroadcasts->isNotEmpty())
+        <div class="space-y-3 mb-6">
+            @foreach($activeBroadcasts as $broadcast)
+                @php
+                    $urgencyStyles = [
+                        'danger' => 'bg-red-50 border-red-200 text-red-900',
+                        'warning' => 'bg-amber-50 border-amber-200 text-amber-900',
+                        'success' => 'bg-emerald-50 border-emerald-200 text-emerald-900',
+                        'info' => 'bg-[#F8F7F4] border-neutral-300 text-[#1A1A1A]',
+                    ][$broadcast->urgency] ?? 'bg-amber-50 border-amber-200 text-amber-900';
+                @endphp
+                <div class="rounded-sm border p-4 sm:p-5 {{ $urgencyStyles }} flex items-start gap-3.5">
+                    <div class="shrink-0 mt-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1 text-xs">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-serif font-semibold text-sm">{{ $broadcast->title }}</h3>
+                            <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-sm bg-white/80 border border-current">
+                                {{ $broadcast->museum_id ? 'Pengumuman Resmi Museum' : 'Pengumuman Nasional' }}
+                            </span>
+                        </div>
+                        <p class="mt-1 leading-relaxed opacity-90">{{ $broadcast->message }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- TOP BREADCRUMB --}}
     <div class="mb-6 flex items-center justify-between gap-4">
         <a href="{{ route('user.home') }}"
@@ -181,7 +213,9 @@
                 </div>
 
                 @php
-                    $allReviews = $allReviews ?? ($museum->relationLoaded('reviews') ? $museum->reviews : $museum->reviews()->with('user')->latest()->get());
+                    $allReviews = $allReviews ?? ($museum->relationLoaded('reviews')
+                        ? $museum->reviews->filter(fn ($r) => ! $r->is_hidden)
+                        : $museum->reviews()->where('is_hidden', false)->with('user')->latest()->get());
                     $totalReviews = $allReviews->count();
                     $avgRating = $totalReviews ? round($allReviews->avg('rating'), 1) : 0;
                     $ratingCounts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
@@ -668,9 +702,7 @@
                             </p>
                         </div>
                     @else
-                        <a href="{{ auth()->check()
-                            ? route('user.booking', $museum->id)
-                            : route('login') }}"
+                        <a href="{{ route('user.booking', $museum->id) }}"
                            class="mt-6 w-full flex justify-center py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
                             Pesan Tiket Sekarang
                         </a>

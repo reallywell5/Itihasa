@@ -158,8 +158,15 @@
                 </a>
 
             @else
-                <div class="w-60 h-60 mx-auto bg-white rounded-sm border border-neutral-200 flex items-center justify-center p-3 mb-4">
+                {{-- STATUS AKTIF: SCAN QR CODE --}}
+                <div id="qr-wrapper" class="w-60 h-60 mx-auto bg-white rounded-sm border border-neutral-200 flex items-center justify-center p-3 mb-3">
                     {!! QrCode::size(210)->generate($transaction->invoice_code) !!}
+                </div>
+
+                {{-- PERINGATAN QR CODE SEKALI PAKAI --}}
+                <div class="mb-4 px-3 py-2 rounded-sm bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+                    <span>⚠️</span>
+                    <span>Peringatan: QR Code ini hanya bisa dipakai satu kali (1x).</span>
                 </div>
 
                 <p class="text-[10px] text-[#5A5A5A] font-semibold uppercase tracking-widest mb-1">
@@ -183,12 +190,19 @@
                 @endif
 
                 <div class="mt-6 space-y-2.5">
-                    <a href="{{ route('user.ticket.download', $transaction->id) }}"
-                       class="w-full inline-flex items-center justify-center gap-2 bg-[#1A1A1A] hover:bg-[#B8860B] text-white px-4 py-3 rounded-sm transition duration-300 font-semibold text-xs uppercase tracking-wider">
+                    <button type="button"
+                            id="btn-download-eticket"
+                            onclick="downloadEticketImage()"
+                            class="w-full inline-flex items-center justify-center gap-2 bg-[#1A1A1A] hover:bg-[#B8860B] text-white px-4 py-3 rounded-sm transition duration-300 font-semibold text-xs uppercase tracking-wider cursor-pointer">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/>
                         </svg>
-                        <span>Unduh Tiket Digital</span>
+                        <span id="btn-download-label">Unduh Tiket Digital (Gambar)</span>
+                    </button>
+
+                    <a href="{{ route('user.ticket.download', $transaction->id) }}"
+                       class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-sm border border-neutral-300 text-[#1A1A1A] hover:bg-white transition duration-300 font-semibold text-[11px] uppercase tracking-wider">
+                        <span>Versi Cetak / Dokumen Tiket</span>
                     </a>
 
                     <p class="text-[11px] text-[#5A5A5A] leading-relaxed">
@@ -288,6 +302,17 @@
                 </div>
             </div>
 
+            {{-- PERINGATAN KETIDAKSESUAIAN KATEGORI USIA --}}
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex items-start gap-3">
+                <span class="text-lg shrink-0">⚠️</span>
+                <div class="text-xs text-amber-950 leading-relaxed">
+                    <p class="font-bold text-amber-900 mb-0.5">Peringatan Kategori Usia Tiket</p>
+                    <p>
+                        Pastikan tiket yang Anda beli <strong>sudah sesuai dengan kategori usia pengunjung yang sebenarnya</strong>. Apabila saat pemeriksaan di pintu masuk ditemukan ketidaksesuaian dengan kategori usia sebenarnya, pengunjung akan dikenai <strong>denda 2x lipat</strong>.
+                    </p>
+                </div>
+            </div>
+
             {{-- ACTION BUTTONS --}}
             <div class="grid grid-cols-2 gap-3">
                 <a href="{{ route('user.profile') }}"
@@ -306,5 +331,211 @@
     </div>
 
 </section>
+
+<script>
+const eticketData = {{ \Illuminate\Support\Js::from([
+    'museumName' => $transaction->booking->museum->name,
+    'visitDate' => $transaction->booking->visit_date ? \Carbon\Carbon::parse($transaction->booking->visit_date)->translatedFormat('d F Y') : '-',
+    'invoiceCode' => $transaction->invoice_code,
+    'visitorName' => $transaction->booking->nama_penanggung_jawab ?? $transaction->booking->user->name,
+    'paxLabel' => ($transaction->booking->jumlah_anggota ?? 1) . ' Orang',
+    'totalLabel' => 'Rp ' . number_format($transaction->total_amount, 0, ',', '.'),
+]) }};
+
+function downloadEticketImage() {
+    const btn = document.getElementById('btn-download-eticket');
+    const label = document.getElementById('btn-download-label');
+    const qrSvg = document.querySelector('#qr-wrapper svg');
+
+    if (!qrSvg) {
+        window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    if (label) label.innerText = 'Menyiapkan Gambar...';
+
+    try {
+        const svgClone = qrSvg.cloneNode(true);
+        if (!svgClone.getAttribute('xmlns')) {
+            svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        }
+        const svgData = new XMLSerializer().serializeToString(svgClone);
+        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+
+        const qrImg = new Image();
+        qrImg.onload = function () {
+            const width = 800;
+            const height = 1080;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            // Background
+            ctx.fillStyle = '#FAF7F2';
+            ctx.fillRect(0, 0, width, height);
+
+            // Card container
+            const cardX = 40;
+            const cardY = 40;
+            const cardW = width - 80;
+            const cardH = height - 80;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, cardX, cardY, cardW, cardH, 32, true, false);
+            ctx.strokeStyle = '#EADBC8';
+            ctx.lineWidth = 3;
+            roundRect(ctx, cardX, cardY, cardW, cardH, 32, false, true);
+
+            // Header navy banner
+            ctx.fillStyle = '#102A43';
+            roundRectTop(ctx, cardX, cardY, cardW, 150, 32);
+
+            ctx.fillStyle = '#D4AF37';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('E-TIKET RESMI ITIHASA', width / 2, cardY + 52);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 30px sans-serif';
+            ctx.fillText(eticketData.museumName, width / 2, cardY + 100);
+
+            ctx.fillStyle = '#CBD5E1';
+            ctx.font = '16px sans-serif';
+            ctx.fillText('Tanggal Kunjungan: ' + eticketData.visitDate, width / 2, cardY + 130);
+
+            // QR Code Frame
+            const qrSize = 310;
+            const qrX = (width - qrSize) / 2;
+            const qrY = cardY + 185;
+            ctx.fillStyle = '#F9F7F2';
+            roundRect(ctx, qrX - 24, qrY - 24, qrSize + 48, qrSize + 48, 24, true, false);
+            ctx.strokeStyle = '#EADBC8';
+            ctx.lineWidth = 2;
+            roundRect(ctx, qrX - 24, qrY - 24, qrSize + 48, qrSize + 48, 24, false, true);
+            ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+            URL.revokeObjectURL(svgUrl);
+
+            // Invoice code
+            ctx.fillStyle = '#64748B';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('KODE INVOICE TIKET', width / 2, qrY + qrSize + 58);
+
+            ctx.fillStyle = '#102A43';
+            ctx.font = 'bold 28px monospace';
+            ctx.fillText(eticketData.invoiceCode, width / 2, qrY + qrSize + 92);
+
+            // One-time QR Warning Box (Kuning)
+            const warn1Y = qrY + qrSize + 115;
+            ctx.fillStyle = '#FFFBEB';
+            roundRect(ctx, cardX + 48, warn1Y, cardW - 96, 48, 12, true, false);
+            ctx.strokeStyle = '#FCD34D';
+            ctx.lineWidth = 1.5;
+            roundRect(ctx, cardX + 48, warn1Y, cardW - 96, 48, 12, false, true);
+            ctx.fillStyle = '#92400E';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText('PERINGATAN: QR Code hanya dapat digunakan 1 kali (1x).', width / 2, warn1Y + 30);
+
+            // Visitor & Ticket Details
+            const infoY = warn1Y + 75;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#64748B';
+            ctx.font = '16px sans-serif';
+            ctx.fillText('Pemesan / Perwakilan', cardX + 52, infoY);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#102A43';
+            ctx.font = 'bold 17px sans-serif';
+            ctx.fillText(eticketData.visitorName, cardX + cardW - 52, infoY);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#64748B';
+            ctx.font = '16px sans-serif';
+            ctx.fillText('Jumlah Pengunjung', cardX + 52, infoY + 36);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#102A43';
+            ctx.font = 'bold 17px sans-serif';
+            ctx.fillText(eticketData.paxLabel, cardX + cardW - 52, infoY + 36);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#64748B';
+            ctx.font = '16px sans-serif';
+            ctx.fillText('Total Pembayaran', cardX + 52, infoY + 72);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#B88A44';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.fillText(eticketData.totalLabel, cardX + cardW - 52, infoY + 72);
+
+            // Age Category 2x Fine Warning Box
+            const warn2Y = infoY + 102;
+            ctx.fillStyle = '#FFFBEB';
+            roundRect(ctx, cardX + 48, warn2Y, cardW - 96, 86, 14, true, false);
+            ctx.strokeStyle = '#FCD34D';
+            ctx.lineWidth = 1.5;
+            roundRect(ctx, cardX + 48, warn2Y, cardW - 96, 86, 14, false, true);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#92400E';
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillText('PERINGATAN KATEGORI USIA TIKET', width / 2, warn2Y + 28);
+            ctx.font = '14px sans-serif';
+            ctx.fillText('Pastikan tiket sesuai kategori usia pengunjung yang sebenarnya.', width / 2, warn2Y + 52);
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillText('Ketidaksesuaian saat pemeriksaan dikenai DENDA 2X LIPAT.', width / 2, warn2Y + 72);
+
+            // Trigger instant PNG download
+            canvas.toBlob(function (blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Tiket-' + eticketData.invoiceCode + '.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                if (btn) btn.disabled = false;
+                if (label) label.innerText = 'Unduh Tiket Digital (Gambar)';
+            }, 'image/png');
+        };
+        qrImg.onerror = function () {
+            URL.revokeObjectURL(svgUrl);
+            window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+        };
+        qrImg.src = svgUrl;
+    } catch (e) {
+        window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+    }
+}
+
+function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+}
+
+function roundRectTop(ctx, x, y, width, height, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height);
+    ctx.lineTo(x, y + height);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+    ctx.fill();
+}
+</script>
 
 @endsection

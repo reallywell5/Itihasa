@@ -246,6 +246,12 @@ class AdminFeaturesBCDEFTest extends TestCase
         $rekapResponse->assertSee('Agus Loket');
         $rekapResponse->assertSee('100.000');
 
+        $printResponse = $this->actingAs($this->adminUser)->get(route('admin.transactions.rekap.print', ['date' => $today]));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSee('BERITA ACARA REKAPITULASI PENUTUPAN KAS HARIAN');
+        $printResponse->assertSee('ITH-REKAPTEST');
+        $printResponse->assertSee('Agus Loket');
+
         $exportResponse = $this->actingAs($this->adminUser)->get(route('admin.transactions.export', ['date' => $today]));
         $exportResponse->assertStatus(200);
         $exportResponse->assertHeader('content-type', 'text/csv; charset=UTF-8');
@@ -278,5 +284,19 @@ class AdminFeaturesBCDEFTest extends TestCase
         $this->assertEquals('Museum Bahari Jaya Terpadu', $this->museum->name);
         $this->assertContains('Kafe Bahari', $this->museum->facilities);
         $this->assertTrue($this->museum->operational_hours['senin']['closed']);
+    }
+
+    /**
+     * Fitur Jadwal Kunjungan: Admin Museum dapat memantau jadwal kedatangan tamu dan mencetak lembar briefing operasional.
+     */
+    public function test_admin_museum_can_view_schedules_and_print_briefing_sheet(): void
+    {
+        $response = $this->actingAs($this->adminUser)->get(route('admin.schedules.index'));
+        $response->assertStatus(200);
+        $response->assertSee('Jadwal Kedatangan Pengunjung');
+
+        $printResponse = $this->actingAs($this->adminUser)->get(route('admin.schedules.print'));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSee('LEMBAR BRIEFING OPERASIONAL GATE');
     }
 }

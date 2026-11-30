@@ -44,4 +44,3 @@ class SystemNotification extends Model
         }
     }
 }
-

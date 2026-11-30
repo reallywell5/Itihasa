@@ -355,21 +355,14 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            @auth
-                                <a href="{{ route('museum.detail', $museum->id) }}"
-                                   class="px-3.5 py-2 rounded-sm border border-neutral-300 text-xs font-semibold text-[#1A1A1A] hover:border-[#1A1A1A] transition duration-300">
-                                    Detail
-                                </a>
-                                <a href="{{ route('user.booking', $museum->id) }}"
-                                   class="px-4 py-2 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold transition duration-300">
-                                    Pesan Tiket
-                                </a>
-                            @else
-                                <a href="{{ route('museum.detail', $museum->id) }}"
-                                   class="px-4 py-2 rounded-sm border border-[#1A1A1A] text-xs font-semibold text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white transition duration-300">
-                                    Lihat Detail →
-                                </a>
-                            @endauth
+                            <a href="{{ route('museum.detail', $museum->id) }}"
+                               class="px-3.5 py-2 rounded-sm border border-neutral-300 text-xs font-semibold text-[#1A1A1A] hover:border-[#1A1A1A] transition duration-300">
+                                Detail
+                            </a>
+                            <a href="{{ route('user.booking', $museum->id) }}"
+                               class="px-4 py-2 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold transition duration-300">
+                                Pesan Tiket
+                            </a>
                         </div>
                     </div>
                 </article>

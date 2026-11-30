@@ -1,51 +1,35 @@
 @extends('layouts.app')
 
-@section('title', auth()->user()->isSuperAdmin() ? 'Pemantauan Pembayaran' : 'Riwayat Pembayaran')
+@section('title', auth()->user()->isSuperAdmin() ? 'Pembayaran' : 'Riwayat Pembayaran')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-5">
+<div class="max-w-7xl mx-auto space-y-4">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border {{ auth()->user()->isSuperAdmin() ? 'border-purple-100' : 'border-blue-100' }} p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Data Pembayaran Tiket
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Pembayaran
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                {{ auth()->user()->isSuperAdmin() ? 'Memonitor aliran kas masuk, gateway pembayaran, dan status penyelesaian transaksi se-Indonesia.' : 'Pantau pembayaran tiket masuk dan status penerimaan dana untuk museum Anda.' }}
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ auth()->user()->isSuperAdmin() ? 'Daftar riwayat pembayaran tiket untuk seluruh museum.' : 'Pantau pembayaran tiket masuk dan status penerimaan dana untuk museum Anda.' }}
             </p>
-        </div>
-    </div>
-
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Pembayaran</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $payments->count() }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Tercatat di sistem</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Pembayaran Sukses</p>
-            <h2 class="text-2xl font-extrabold text-emerald-600 mt-1">
-                {{ $payments->where('payment_status', 'paid')->count() }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Berhasil terverifikasi</p>
-        </div>
-
-        <div class="{{ auth()->user()->isSuperAdmin() ? 'bg-purple-600' : 'bg-blue-600' }} rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
-            <p class="text-[11px] font-semibold {{ auth()->user()->isSuperAdmin() ? 'text-purple-200' : 'text-blue-100' }} uppercase">Total Dana Masuk</p>
-            <h2 class="text-2xl font-extrabold mt-1">
-                Rp {{ number_format($payments->where('payment_status','paid')->sum('amount'), 0, ',', '.') }}
-            </h2>
-            <p class="text-[10px] {{ auth()->user()->isSuperAdmin() ? 'text-purple-200' : 'text-blue-100' }} mt-0.5">Pemasukan riil dari transaksi paid</p>
+            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                    Total: {{ $payments->count() }} Pembayaran
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                    Sukses: {{ $payments->where('payment_status', 'paid')->count() }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
+                    Total Dana: Rp {{ number_format($payments->where('payment_status','paid')->sum('amount'), 0, ',', '.') }}
+                </span>
+            </div>
         </div>
     </div>
 
     {{-- TABLE --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-100">
