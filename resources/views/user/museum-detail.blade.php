@@ -10,6 +10,38 @@
 
 <div class="pb-12 pt-2">
 
+    {{-- PENGUMUMAN RESMI MUSEUM / NASIONAL --}}
+    @if(isset($activeBroadcasts) && $activeBroadcasts->isNotEmpty())
+        <div class="space-y-3 mb-6">
+            @foreach($activeBroadcasts as $broadcast)
+                @php
+                    $urgencyStyles = [
+                        'danger' => 'bg-red-50 border-red-200 text-red-900',
+                        'warning' => 'bg-amber-50 border-amber-200 text-amber-900',
+                        'success' => 'bg-emerald-50 border-emerald-200 text-emerald-900',
+                        'info' => 'bg-[#F8F7F4] border-neutral-300 text-[#1A1A1A]',
+                    ][$broadcast->urgency] ?? 'bg-amber-50 border-amber-200 text-amber-900';
+                @endphp
+                <div class="rounded-sm border p-4 sm:p-5 {{ $urgencyStyles }} flex items-start gap-3.5">
+                    <div class="shrink-0 mt-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1 text-xs">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-serif font-semibold text-sm">{{ $broadcast->title }}</h3>
+                            <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-sm bg-white/80 border border-current">
+                                {{ $broadcast->museum_id ? 'Pengumuman Resmi Museum' : 'Pengumuman Nasional' }}
+                            </span>
+                        </div>
+                        <p class="mt-1 leading-relaxed opacity-90">{{ $broadcast->message }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- TOP BREADCRUMB --}}
     <div class="mb-6 flex items-center justify-between gap-4">
         <a href="{{ route('user.home') }}"
@@ -23,16 +55,115 @@
         </span>
     </div>
 
-    {{-- HERO IMAGE BANNER --}}
-    <section class="relative h-64 sm:h-80 lg:h-[440px] overflow-hidden rounded-sm border border-neutral-200 bg-[#121212] mb-10">
-        <img src="{{ $museum->image
-            ? (Str::startsWith($museum->image, 'storage/')
-                ? asset($museum->image)
-                : asset('storage/' . $museum->image))
-            : asset('images/institutional/hero-museum.jpg') }}"
-            alt="{{ $museum->name }}"
-            class="w-full h-full object-cover">
-        <div class="absolute inset-0 bg-gradient-to-t from-[#121212]/70 via-[#121212]/20 to-transparent"></div>
+    @php
+        $topTodayBounds = $museum->operatingBoundsForDate(now());
+        $topNowTime = now()->format('H:i');
+        $topIsOpenNow = !$museum->isClosedOnDate(now()) && $topTodayBounds && $topNowTime >= $topTodayBounds['open'] && $topNowTime <= $topTodayBounds['close'];
+
+        $heroSlides = collect();
+        $mainHeroImg = $museum->image
+            ? (Str::startsWith($museum->image, 'storage/') ? asset($museum->image) : asset('storage/' . $museum->image))
+            : asset('images/institutional/hero-museum.jpg');
+        $heroSlides->push([
+            'src' => $mainHeroImg,
+            'alt' => $museum->name,
+        ]);
+        foreach ($museum->galleries as $gPhoto) {
+            $heroSlides->push([
+                'src' => asset('storage/' . $gPhoto->image_path),
+                'alt' => $gPhoto->caption ?? $museum->name,
+            ]);
+        }
+    @endphp
+
+    {{-- TOP MUSEUM PHOTO SLIDER, NAME, LOCATION & OPERATIONAL STATUS --}}
+    <section x-data="{
+                current: 0,
+                total: {{ $heroSlides->count() }},
+                prev() { this.current = (this.current - 1 + this.total) % this.total; },
+                next() { this.current = (this.current + 1) % this.total; }
+             }"
+             class="relative h-72 sm:h-88 lg:h-[420px] overflow-hidden rounded-lg border border-neutral-200 bg-[#121212] mb-10">
+
+        {{-- SLIDES TRACK --}}
+        <div class="flex h-full transition-transform duration-500 ease-out"
+             :style="'transform: translateX(-' + (current * 100) + '%)'">
+            @foreach($heroSlides as $slide)
+                <div class="w-full h-full shrink-0 relative">
+                    <img src="{{ $slide['src'] }}"
+                         alt="{{ $slide['alt'] }}"
+                         class="w-full h-full object-cover">
+                </div>
+            @endforeach
+        </div>
+
+        <div class="absolute inset-0 bg-gradient-to-t from-[#121212]/90 via-[#121212]/35 to-transparent pointer-events-none"></div>
+
+        {{-- PREV / NEXT SLIDE BUTTONS --}}
+        @if($heroSlides->count() > 1)
+            <button type="button"
+                    @click="prev()"
+                    aria-label="Foto sebelumnya"
+                    class="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#121212]/60 hover:bg-[#8C3B2B] text-white border border-white/20 flex items-center justify-center transition">
+                ←
+            </button>
+            <button type="button"
+                    @click="next()"
+                    aria-label="Foto berikutnya"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#121212]/60 hover:bg-[#8C3B2B] text-white border border-white/20 flex items-center justify-center transition">
+                →
+            </button>
+        @endif
+
+        <div class="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 z-10">
+            <div class="max-w-2xl">
+                <div class="flex flex-wrap items-center gap-2.5 mb-2.5">
+                    @if($museum->isUnderRenovation())
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/90 text-white text-xs font-medium">
+                            Sedang Renovasi
+                        </span>
+                    @elseif($museum->isInactive())
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-rose-700/90 text-white text-xs font-medium">
+                            Tidak Aktif
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium {{ $topIsOpenNow ? 'bg-emerald-700/90 text-white' : 'bg-[#1A1A1A]/85 text-neutral-200 border border-white/20' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $topIsOpenNow ? 'bg-emerald-300' : 'bg-rose-400' }}"></span>
+                            {{ $topIsOpenNow ? 'Buka Hari Ini' : 'Sedang Tutup' }}
+                        </span>
+                    @endif
+
+                    <span class="text-[11px] uppercase tracking-[0.18em] text-[#F5EFE6]/90 font-medium">
+                        {{ ucfirst($museum->category ?? 'Museum') }}
+                    </span>
+                </div>
+
+                <h1 class="font-serif text-3xl sm:text-4xl lg:text-[44px] font-normal text-white tracking-[-0.015em] leading-[1.1]">
+                    {{ $museum->name }}
+                </h1>
+
+                <p class="text-xs sm:text-sm text-neutral-200/90 mt-2 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#C59B27] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+                    </svg>
+                    <span>{{ $museum->address }}</span>
+                </p>
+            </div>
+
+            {{-- SLIDE DOTS --}}
+            @if($heroSlides->count() > 1)
+                <div class="flex items-center gap-1.5 shrink-0">
+                    @foreach($heroSlides as $idx => $slide)
+                        <button type="button"
+                                @click="current = {{ $idx }}"
+                                aria-label="Slide {{ $idx + 1 }}"
+                                class="h-1.5 rounded-full transition-all duration-300"
+                                :class="current === {{ $idx }} ? 'w-6 bg-[#C59B27]' : 'w-2 bg-white/45 hover:bg-white/80'"></button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </section>
 
     {{-- MAIN 2-COLUMN EDITORIAL LAYOUT --}}
@@ -42,19 +173,16 @@
         <div class="space-y-8">
 
             {{-- MAIN INFO CARD --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6 sm:p-8 lg:p-10">
+            <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-8 lg:p-10">
 
                 <div class="flex items-start justify-between gap-4 pb-6 border-b border-neutral-200">
                     <div>
-                        <p class="uppercase text-[11px] tracking-[0.22em] text-[#B8860B] font-semibold mb-2">
-                            {{ ucfirst($museum->category ?? 'Koleksi Bersejarah') }}
+                        <p class="uppercase text-[11px] tracking-[0.22em] text-[#8C3B2B] font-semibold mb-1.5">
+                            Tentang Destinasi
                         </p>
-                        <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-[#1A1A1A] tracking-[-0.015em] leading-[1.12]">
-                            {{ $museum->name }}
-                        </h1>
-                        <p class="text-xs sm:text-sm text-[#5A5A5A] mt-2 flex items-center gap-1.5">
-                            <span>{{ $museum->address }}</span>
-                        </p>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-normal text-[#1A1A1A] tracking-[-0.015em] leading-[1.15]">
+                            Profil &amp; Kuratorial
+                        </h2>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
@@ -121,23 +249,44 @@
 
             </div>
 
-            {{-- GALLERY --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6 sm:p-8">
+            {{-- GALLERY SLIDER --}}
+            <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-8"
+                 x-data="{
+                    slideGallery(dir) {
+                        const el = this.$refs.galleryTrack;
+                        if (!el) return;
+                        el.scrollBy({ left: dir * 240, behavior: 'smooth' });
+                    }
+                 }">
                 <div class="flex items-end justify-between mb-6 pb-4 border-b border-neutral-200">
                     <div>
-                        <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">Dokumentasi Ruang</p>
-                        <h2 class="font-serif text-2xl font-semibold text-[#1A1A1A]">
+                        <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Dokumentasi Ruang</p>
+                        <h2 class="font-serif text-2xl font-normal text-[#1A1A1A]">
                             Galeri Foto
                         </h2>
                     </div>
+
+                    @if ($museum->galleries->isNotEmpty())
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="slideGallery(-1)" aria-label="Galeri sebelumnya"
+                                    class="w-8 h-8 rounded-md border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] hover:border-[#8C3B2B] hover:text-[#8C3B2B] transition flex items-center justify-center text-xs">
+                                ←
+                            </button>
+                            <button type="button" @click="slideGallery(1)" aria-label="Galeri berikutnya"
+                                    class="w-8 h-8 rounded-md border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] hover:border-[#8C3B2B] hover:text-[#8C3B2B] transition flex items-center justify-center text-xs">
+                                →
+                            </button>
+                        </div>
+                    @endif
                 </div>
 
                 @if ($museum->galleries->isNotEmpty())
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                    <div x-ref="galleryTrack"
+                         class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                         @foreach ($museum->galleries as $photo)
                             <button type="button"
                                     onclick="openGalleryModal('{{ asset('storage/' . $photo->image_path) }}')"
-                                    class="group relative rounded-sm overflow-hidden border border-neutral-200 aspect-square bg-neutral-100">
+                                    class="group relative rounded-lg overflow-hidden border border-neutral-200 aspect-square w-40 sm:w-44 shrink-0 snap-start bg-neutral-100">
                                 <img src="{{ asset('storage/' . $photo->image_path) }}"
                                      alt="{{ $photo->caption ?? $museum->name }}"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
@@ -181,7 +330,9 @@
                 </div>
 
                 @php
-                    $allReviews = $allReviews ?? ($museum->relationLoaded('reviews') ? $museum->reviews : $museum->reviews()->with('user')->latest()->get());
+                    $allReviews = $allReviews ?? ($museum->relationLoaded('reviews')
+                        ? $museum->reviews->filter(fn ($r) => ! $r->is_hidden)
+                        : $museum->reviews()->where('is_hidden', false)->with('user')->latest()->get());
                     $totalReviews = $allReviews->count();
                     $avgRating = $totalReviews ? round($allReviews->avg('rating'), 1) : 0;
                     $ratingCounts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
@@ -506,13 +657,13 @@
 
             {{-- REKOMENDASI RUTE & MUSEUM TERDEKAT --}}
             @if(isset($nearbyMuseums) && $nearbyMuseums->count() > 0)
-                <div class="bg-white rounded-sm border border-neutral-200 p-6 sm:p-8">
+                <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-8">
                     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 pb-4 border-b border-neutral-200">
                         <div>
-                            <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#B8860B] block mb-1">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8C3B2B] block mb-1">
                                 RUTE WISATA 1 HARI
                             </span>
-                            <h2 class="font-serif text-2xl font-semibold text-[#1A1A1A]">
+                            <h2 class="font-serif text-2xl font-normal text-[#1A1A1A]">
                                 Destinasi &amp; Museum Terdekat
                             </h2>
                         </div>
@@ -533,9 +684,9 @@
                                 $lowestNearbyPrice = $nearby->lowestTicketPrice();
                             @endphp
 
-                            <div class="group bg-[#F8F7F4] rounded-sm border border-neutral-200 hover:border-[#B8860B] p-4 transition duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div class="group bg-[#F8F7F4] rounded-lg border border-neutral-200 hover:border-[#8C3B2B] p-4 transition duration-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                                 <div class="flex items-center gap-4 min-w-0 flex-1">
-                                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-sm overflow-hidden shrink-0 bg-neutral-200 border border-neutral-200">
+                                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-md overflow-hidden shrink-0 bg-neutral-200 border border-neutral-200">
                                         <img src="{{ $nearby->image
                                                 ? (Str::startsWith($nearby->image, 'storage/')
                                                     ? asset($nearby->image)
@@ -558,7 +709,7 @@
                                             </span>
                                         </div>
 
-                                        <h3 class="font-serif font-semibold text-base text-[#1A1A1A] truncate group-hover:text-[#8C3B2B] transition-colors duration-300">
+                                        <h3 class="font-serif font-medium text-base text-[#1A1A1A] truncate group-hover:text-[#8C3B2B] transition-colors duration-300">
                                             {{ $nearby->name }}
                                         </h3>
 
@@ -573,7 +724,7 @@
                                             <span>•</span>
                                             <span>Est. {{ $nearby->trail_time }}</span>
                                             <span>•</span>
-                                            <span class="font-semibold text-[#B8860B]">
+                                            <span class="font-semibold text-[#8C3B2B]">
                                                 @if($lowestNearbyPrice !== null && $lowestNearbyPrice > 0)
                                                     Rp {{ number_format($lowestNearbyPrice, 0, ',', '.') }}
                                                 @else
@@ -586,13 +737,13 @@
 
                                 <div class="flex sm:flex-col items-stretch gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-200">
                                     <a href="{{ route('museum.detail', $nearby->id) }}"
-                                       class="flex-1 sm:flex-none px-4 py-2 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300 text-center">
+                                       class="flex-1 sm:flex-none px-4 py-2 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white text-xs font-medium transition duration-300 text-center">
                                         Lihat Museum →
                                     </a>
                                     <a href="{{ $nearby->trail_maps_url }}"
                                        target="_blank"
                                        rel="noopener noreferrer"
-                                       class="flex-1 sm:flex-none px-3 py-1.5 rounded-sm border border-neutral-300 text-[#5A5A5A] hover:text-[#1A1A1A] hover:border-[#1A1A1A] text-xs font-medium transition duration-300 text-center">
+                                       class="flex-1 sm:flex-none px-3 py-1.5 rounded-md border border-neutral-300 bg-white text-[#5A5A5A] hover:text-[#1A1A1A] hover:border-[#1A1A1A] text-xs font-medium transition duration-300 text-center">
                                         Rute Maps
                                     </a>
                                 </div>
@@ -608,11 +759,11 @@
         <div>
             <div class="sticky top-28 space-y-6">
 
-                {{-- QUICK INFO --}}
-                <div class="bg-[#F8F7F4] rounded-sm border border-neutral-200 p-6 sm:p-7">
-                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">Reservasi Kunjungan</p>
-                    <h2 class="font-serif text-2xl font-semibold text-[#1A1A1A] mb-6 pb-4 border-b border-neutral-200">
-                        Informasi Cepat
+                {{-- QUICK INFO / STICKY RESERVATION PANEL --}}
+                <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Reservasi Kunjungan</p>
+                    <h2 class="font-serif text-2xl font-normal text-[#1A1A1A] mb-6 pb-4 border-b border-neutral-200">
+                        Informasi &amp; Tiket
                     </h2>
 
                     <div class="space-y-4 text-xs sm:text-sm">
@@ -647,32 +798,34 @@
                                 $lowestDetailPrice = $museum->relationLoaded('tickets') ? $museum->tickets->min('price') : $museum->lowestTicketPrice();
                             @endphp
                             <p class="text-[11px] uppercase tracking-wider text-[#5A5A5A]">Mulai dari</p>
-                            <p class="font-sans text-2xl font-semibold text-[#B8860B] mt-0.5">
-                                Rp {{ number_format($lowestDetailPrice ?? 0, 0, ',', '.') }}
+                            <p class="font-sans text-2xl font-semibold text-[#1A1A1A] mt-0.5">
+                                @if($lowestDetailPrice !== null && $lowestDetailPrice > 0)
+                                    Rp {{ number_format($lowestDetailPrice, 0, ',', '.') }}
+                                @else
+                                    <span class="text-emerald-700">Gratis</span>
+                                @endif
                             </p>
                         </div>
                     </div>
 
                     @if($museum->isUnderRenovation())
-                        <div class="mt-6 p-4 rounded-sm bg-amber-50 border border-amber-200 text-amber-900 text-center space-y-1.5">
+                        <div class="mt-6 p-4 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-center space-y-1.5">
                             <p class="font-semibold text-xs uppercase tracking-wider">Sedang Renovasi</p>
                             <p class="text-[11px] text-amber-800 leading-relaxed">
                                 Museum ini sedang dalam pemeliharaan berkala. Pemesanan tiket dibuka kembali setelah renovasi selesai.
                             </p>
                         </div>
                     @elseif($museum->isInactive())
-                        <div class="mt-6 p-4 rounded-sm bg-rose-50 border border-rose-200 text-[#8C3B2B] text-center space-y-1.5">
+                        <div class="mt-6 p-4 rounded-md bg-rose-50 border border-rose-200 text-[#8C3B2B] text-center space-y-1.5">
                             <p class="font-semibold text-xs uppercase tracking-wider">Kemitraan Nonaktif</p>
                             <p class="text-[11px] leading-relaxed">
                                 Saat ini museum tidak membuka reservasi tiket secara daring.
                             </p>
                         </div>
                     @else
-                        <a href="{{ auth()->check()
-                            ? route('user.booking', $museum->id)
-                            : route('login') }}"
-                           class="mt-6 w-full flex justify-center py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
-                            Pesan Tiket Sekarang
+                        <a href="{{ route('user.booking', $museum->id) }}"
+                           class="mt-6 w-full flex justify-center py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white text-sm font-medium tracking-wide transition duration-300 shadow-sm">
+                            Pesan tiket
                         </a>
                     @endif
                 </div>

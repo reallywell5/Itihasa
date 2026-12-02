@@ -14,6 +14,7 @@ class Review extends Model
         'rating',
         'comment',
         'photos',
+        'is_hidden',
         'admin_reply',
         'admin_replied_at',
     ];
@@ -27,6 +28,7 @@ class Review extends Model
     {
         return [
             'photos' => 'array',
+            'is_hidden' => 'boolean',
             'admin_replied_at' => 'datetime',
         ];
     }

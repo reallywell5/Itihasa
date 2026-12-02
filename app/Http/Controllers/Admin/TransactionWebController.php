@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
-use App\Models\QrCode;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Services\NotificationService;
@@ -96,6 +95,26 @@ class TransactionWebController extends Controller
      */
     public function rekapKas(Request $request)
     {
+        $data = $this->getRekapKasData($request);
+
+        return view('admin.transactions.rekap', $data);
+    }
+
+    /**
+     * Halaman Cetak Dokumen Rekapitulasi Kas (Pratinjau Dokumen PDF / Kertas Resmi).
+     */
+    public function printRekapKas(Request $request)
+    {
+        $data = $this->getRekapKasData($request);
+
+        return view('admin.transactions.rekap-print', $data);
+    }
+
+    /**
+     * Helper data kalkulasi rekap kas harian.
+     */
+    private function getRekapKasData(Request $request): array
+    {
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
 
@@ -140,7 +159,7 @@ class TransactionWebController extends Controller
             return $paxFromQtys > 0 ? $paxFromQtys : (int) ($b->jumlah_anggota ?: ($t->scanned_pax ?: 1));
         });
 
-        return view('admin.transactions.rekap', compact(
+        return compact(
             'transactions',
             'date',
             'totalCash',
@@ -149,7 +168,7 @@ class TransactionWebController extends Controller
             'totalDiscounts',
             'totalPax',
             'isSuperAdmin'
-        ));
+        );
     }
 
     /**
@@ -302,11 +321,6 @@ class TransactionWebController extends Controller
                 'amount' => $total,
                 'payment_status' => 'paid',
                 'paid_at' => now(),
-            ]);
-
-            QrCode::create([
-                'transaction_id' => $tx->id,
-                'qr_code' => 'QR-'.$tx->invoice_code,
             ]);
 
             try {

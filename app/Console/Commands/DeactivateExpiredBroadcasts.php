@@ -36,4 +36,3 @@ class DeactivateExpiredBroadcasts extends Command
         return Command::SUCCESS;
     }
 }
-

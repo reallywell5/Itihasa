@@ -33,6 +33,7 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         html {
@@ -85,7 +86,7 @@
             bottom: -4px;
             width: 0%;
             height: 1.5px;
-            background-color: #B8860B;
+            background-color: #8C3B2B;
             transition: width 0.3s ease;
         }
         .nav-underline:hover::after,
@@ -111,7 +112,7 @@
         scrolled = window.scrollY > 36;
         window.addEventListener('scroll', () => { scrolled = window.scrollY > 36; }, { passive: true });
       "
-      class="bg-white text-[#1A1A1A] antialiased min-h-screen flex flex-col justify-between selection:bg-[#1A1A1A] selection:text-[#F8F7F4]">
+      class="bg-[#F8F7F4] text-[#1A1A1A] antialiased min-h-screen flex flex-col justify-between selection:bg-[#8C3B2B] selection:text-white">
 
     {{-- ======================================================= --}}
     {{-- MOBILE SLIDE-OVER DRAWER                                --}}
@@ -205,10 +206,24 @@
                         </a>
 
                         @auth
-                            <a href="{{ route('user.profile') }}" @click="open = false"
-                               class="flex items-center justify-between px-3 py-2.5 rounded-sm transition duration-300 {{ request()->routeIs('user.profile') ? 'bg-[#F8F7F4] text-[#8C3B2B] font-semibold' : 'text-[#5A5A5A] hover:bg-[#F8F7F4] hover:text-[#1A1A1A]' }}">
-                                <span>Profil &amp; Tiket Saya</span>
-                            </a>
+                            @if(in_array(Auth::user()->role, ['super_admin', 'admin']))
+                                <a href="{{ route('admin.dashboard') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm bg-[#1A1A1A] text-white font-semibold transition duration-300 hover:bg-[#8C3B2B]">
+                                    <span>🏛️ Panel Dashboard Admin</span>
+                                    <span class="text-xs text-[#B8860B]">→</span>
+                                </a>
+                            @elseif(Auth::user()->role === 'staff')
+                                <a href="{{ route('petugas.dashboard') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm bg-emerald-800 text-white font-semibold transition duration-300 hover:bg-emerald-900">
+                                    <span>📷 Dashboard Petugas Gate</span>
+                                    <span class="text-xs text-emerald-300">→</span>
+                                </a>
+                            @else
+                                <a href="{{ route('user.profile') }}" @click="open = false"
+                                   class="flex items-center justify-between px-3 py-2.5 rounded-sm transition duration-300 {{ request()->routeIs('user.profile') ? 'bg-[#F8F7F4] text-[#8C3B2B] font-semibold' : 'text-[#5A5A5A] hover:bg-[#F8F7F4] hover:text-[#1A1A1A]' }}">
+                                    <span>Profil &amp; Tiket Saya</span>
+                                </a>
+                            @endif
                         @endauth
                     </div>
                 </nav>
@@ -246,8 +261,8 @@
     {{-- ======================================================= --}}
     <header class="{{ $isTransparentHeader ? 'fixed top-0 inset-x-0' : 'sticky top-0' }} z-40 transition-all duration-300"
             :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
-                ? 'bg-gradient-to-b from-[#121212]/80 via-[#121212]/45 to-transparent text-white border-b border-white/10'
-                : 'bg-white/95 backdrop-blur-md text-[#1A1A1A] border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)]'">
+                ? 'bg-gradient-to-b from-[#121212]/75 via-[#121212]/35 to-transparent text-white'
+                : 'bg-[#F8F7F4]/95 backdrop-blur-md text-[#1A1A1A] border-b border-neutral-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)]'">
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
             <div class="h-18 sm:h-20 flex items-center justify-between gap-4">
@@ -264,18 +279,14 @@
                         </svg>
                     </button>
 
-                    <a href="{{ route('user.home') }}" class="flex items-center gap-3 group shrink-0">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-sm bg-white p-1.5 border border-neutral-200 flex items-center justify-center transition duration-300 group-hover:border-[#B8860B]">
+                    <a href="{{ route('user.home') }}" class="flex items-center gap-2.5 group shrink-0">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-md bg-white p-1.5 border border-neutral-200 flex items-center justify-center transition duration-300 group-hover:border-[#8C3B2B]">
                             <img src="{{ asset('images/logo-itihasa.png') }}" alt="Logo Museum Itihasa" class="w-full h-full object-contain">
                         </div>
                         <div class="leading-none">
-                            <span class="font-serif text-lg sm:text-xl font-semibold tracking-tight uppercase block transition-colors duration-300"
+                            <span class="font-serif text-xl sm:text-[22px] font-semibold tracking-tight block transition-colors duration-300"
                                   :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white' : 'text-[#1A1A1A]'">
-                                ITIHASA
-                            </span>
-                            <span class="text-[9px] font-sans-clean uppercase tracking-[0.22em] block mt-0.5 font-medium transition-colors duration-300"
-                                  :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-[#C59B27]' : 'text-[#B8860B]'">
-                                Museum Nusantara
+                                Itihasa
                             </span>
                         </div>
                     </a>
@@ -310,11 +321,119 @@
                     </a>
                 </nav>
 
-                {{-- RIGHT: PROFILE / AUTH --}}
+                {{-- RIGHT: NAVBAR LIVE SEARCH + PROFILE / AUTH --}}
                 <div class="flex items-center gap-2 sm:gap-3.5 shrink-0">
+
+                    {{-- NAVBAR LIVE SEARCH (DESKTOP & TABLET) --}}
+                    <div class="relative hidden md:block w-52 lg:w-64"
+                         x-data="{
+                            q: @js(request('search', '')),
+                            results: [],
+                            openResults: false,
+                            loading: false,
+                            async fetchResults() {
+                                const term = (this.q || '').trim();
+                                if (!term) {
+                                    this.results = [];
+                                    this.openResults = false;
+                                    return;
+                                }
+                                this.loading = true;
+                                try {
+                                    const res = await fetch('{{ route('museums.search') }}?q=' + encodeURIComponent(term));
+                                    this.results = await res.json();
+                                    this.openResults = true;
+                                } catch (e) {
+                                    this.results = [];
+                                } finally {
+                                    this.loading = false;
+                                }
+                            }
+                         }"
+                         @click.outside="openResults = false">
+                        <form method="GET" action="{{ route('user.home') }}#pameran" class="relative">
+                            <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none transition-colors"
+                                  :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/70' : 'text-neutral-400'">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                                </svg>
+                            </span>
+                            <input type="text"
+                                   name="search"
+                                   x-model="q"
+                                   @input.debounce.200ms="fetchResults()"
+                                   @focus="if (results.length > 0 || q.trim().length > 0) openResults = true"
+                                   autocomplete="off"
+                                   placeholder="Cari museum..."
+                                   class="w-full pl-8 pr-3 py-1.5 rounded-md border text-xs transition duration-200 focus:outline-none"
+                                   :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                                        ? 'bg-white/15 border-white/25 text-white placeholder:text-white/75 focus:bg-white/25 focus:border-white'
+                                        : 'bg-white border-neutral-200 text-[#1A1A1A] placeholder:text-neutral-400 focus:border-[#8C3B2B]'">
+                        </form>
+
+                        {{-- LIVE SEARCH DROPDOWN --}}
+                        <div x-show="openResults"
+                             x-cloak
+                             x-transition
+                             class="absolute right-0 mt-2 w-80 bg-white rounded-lg border border-neutral-200 shadow-xl overflow-hidden z-50 text-[#1A1A1A]">
+                            <template x-if="loading">
+                                <div class="px-4 py-3 text-xs text-[#5A5A5A]">Mencari museum...</div>
+                            </template>
+                            <template x-if="!loading && results.length === 0">
+                                <div class="px-4 py-3 text-xs text-[#5A5A5A]">
+                                    Tidak ada museum yang cocok dengan "<span class="font-medium text-[#1A1A1A]" x-text="q"></span>".
+                                </div>
+                            </template>
+                            <template x-if="!loading && results.length > 0">
+                                <div class="divide-y divide-neutral-100 max-h-80 overflow-y-auto">
+                                    <template x-for="item in results" :key="item.id">
+                                        <a :href="item.detail_url"
+                                           class="flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#F8F7F4] transition">
+                                            <img :src="item.image" :alt="item.name" class="w-11 h-11 rounded-md object-cover shrink-0 bg-neutral-100">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="font-serif text-sm font-medium text-[#1A1A1A] truncate" x-text="item.name"></p>
+                                                <p class="text-[11px] text-[#5A5A5A] truncate">
+                                                    <span x-text="item.category"></span> · <span x-text="item.price"></span>
+                                                </p>
+                                            </div>
+                                        </a>
+                                    </template>
+                                    <a :href="'{{ route('user.home') }}?search=' + encodeURIComponent(q) + '#pameran'"
+                                       class="block px-3.5 py-2 text-center text-xs font-medium text-[#8C3B2B] bg-[#F8F7F4] hover:bg-neutral-100 transition">
+                                        Lihat semua hasil →
+                                    </a>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
 
                     {{-- PROFILE / AUTH --}}
                     @auth
+                        @php
+                            $targetDashboard = route('user.profile');
+                            $dashboardTitle = 'Profil & Tiket Saya';
+                            if (in_array(Auth::user()->role, ['super_admin', 'admin'])) {
+                                $targetDashboard = route('admin.dashboard');
+                                $dashboardTitle = 'Panel Admin';
+                            } elseif (Auth::user()->role === 'staff') {
+                                $targetDashboard = route('petugas.dashboard');
+                                $dashboardTitle = 'Dashboard Petugas Gate';
+                            }
+                        @endphp
+
+                        @if(in_array(Auth::user()->role, ['super_admin', 'admin']))
+                            <a href="{{ route('admin.dashboard') }}"
+                               class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold border transition duration-300"
+                               :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'bg-white/15 text-white border-white/40 hover:bg-white hover:text-[#1A1A1A]' : 'bg-[#1A1A1A] text-white border-[#1A1A1A] hover:bg-[#8C3B2B] hover:border-[#8C3B2B]'">
+                                <span>🏛️ Panel Admin</span>
+                            </a>
+                        @elseif(Auth::user()->role === 'staff')
+                            <a href="{{ route('petugas.dashboard') }}"
+                               class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-900 transition duration-300 shadow-sm">
+                                <span>📷 Dashboard Gate</span>
+                            </a>
+                        @endif
+
                         @if(file_exists(app_path('Services/NotificationService.php')) && Route::has('notifications.index'))
                             @include('components.notification-bell')
                         @endif
@@ -328,8 +447,8 @@
                             </svg>
                         </a>
 
-                        <a href="{{ route('user.profile') }}"
-                           title="{{ Auth::user()->name }}"
+                        <a href="{{ $targetDashboard }}"
+                           title="{{ Auth::user()->name }} ({{ $dashboardTitle }})"
                            class="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs border transition duration-300 {{ request()->routeIs('user.profile') ? 'ring-2 ring-[#B8860B] ring-offset-1' : '' }}"
                            :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'bg-white/15 text-white border-white/40 hover:bg-white hover:text-[#1A1A1A]' : 'bg-[#1A1A1A] text-white border-[#1A1A1A] hover:bg-[#8C3B2B] hover:border-[#8C3B2B]'">
                             {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}

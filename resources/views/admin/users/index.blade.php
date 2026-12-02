@@ -1,24 +1,38 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna & Admin')
+@section('title', 'Pengguna & Admin')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-5">
+<div class="max-w-7xl mx-auto space-y-4">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-purple-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Daftar Pengguna & Admin
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Pengguna & Admin
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Daftarkan akun Admin untuk masing-masing museum, atur staf petugas lapangan, serta pantau seluruh akun pengguna terdaftar.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola akun pengguna, admin museum, dan petugas loket.
             </p>
+            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                    Total: {{ $totalUsers ?? (method_exists($users, 'total') ? $users->total() : count($users)) }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-semibold text-[11px]">
+                    Super Admin: {{ $totalSuperAdmin ?? 0 }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
+                    Admin Museum: {{ $totalAdmin ?? 0 }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                    Petugas: {{ $totalStaff ?? 0 }}
+                </span>
+            </div>
         </div>
 
         <a href="{{ route('users.create') }}"
-           class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold shadow hover:bg-purple-700 transition shrink-0">
-            <span>+ Tambah Akun Baru</span>
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-xs transition shrink-0">
+            <span>+ Tambah Akun</span>
         </a>
     </div>
 
@@ -29,43 +43,8 @@
         </div>
     @endif
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Akun</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalUsers ?? (method_exists($users, 'total') ? $users->total() : count($users)) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Semua peran sistem</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-purple-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-purple-600 uppercase">Super Admin</p>
-            <h2 class="text-2xl font-extrabold text-purple-700 mt-1">
-                {{ $totalSuperAdmin ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-purple-400 mt-0.5">Pusat kontrol</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-blue-600 uppercase">Admin Museum</p>
-            <h2 class="text-2xl font-extrabold text-blue-700 mt-1">
-                {{ $totalAdmin ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Penanggung jawab</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Petugas Scan</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $totalStaff ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Staf gate operasional</p>
-        </div>
-    </div>
-
     {{-- SEARCH & FILTER BAR --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-3.5 border-b border-slate-100">
             <form method="GET" action="{{ route('users.index') }}" class="flex flex-col sm:flex-row gap-2.5">
                 <input

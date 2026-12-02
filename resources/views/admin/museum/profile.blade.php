@@ -142,6 +142,105 @@
                        class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200">
                 <span class="text-[10px] text-slate-400 block mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB.</span>
             </div>
+
+            @if(! $isSuperAdmin)
+                {{-- SESI KUNJUNGAN BERBASIS SLOT WAKTU (TIME SLOTS) - KHUSUS ADMIN MUSEUM --}}
+                <div class="pt-5 border-t border-slate-100 space-y-4"
+                     x-data="{
+                        slots: {{ json_encode($museum->getTimeSlots()) }},
+                        addSlot() {
+                            this.slots.push({
+                                label: 'Sesi Baru',
+                                start: '09:00',
+                                end: '12:00',
+                                description: 'Sesi kunjungan tambahan'
+                            });
+                        },
+                        removeSlot(index) {
+                            if (this.slots.length <= 1) {
+                                alert('Museum harus memiliki minimal 1 sesi kunjungan.');
+                                return;
+                            }
+                            this.slots.splice(index, 1);
+                        },
+                        resetToDefault() {
+                            if (confirm('Kembalikan sesi kunjungan ke 3 sesi standar default (Pagi, Siang, Sore)?')) {
+                                this.slots = [
+                                    { label: 'Sesi Pagi', start: '08:30', end: '11:00', description: 'Sirkulasi udara segar & kuota lengang' },
+                                    { label: 'Sesi Siang', start: '11:30', end: '14:00', description: 'Pencahayaan galeri optimal' },
+                                    { label: 'Sesi Sore', start: '14:00', end: '16:30', description: 'Suasana tenang & tur senja' }
+                                ];
+                            }
+                        }
+                     }">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-slate-100 gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <span>Pilihan Sesi Kunjungan (Time Slots)</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold border border-blue-200">
+                                    Pilihan Sesi Saat Pemesanan
+                                </span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                Atur pilihan sesi kedatangan pengunjung saat memesan tiket di museum Anda (hanya dapat dikelola oleh Admin Museum).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="resetToDefault()"
+                                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">
+                                Reset 3 Sesi Standar
+                            </button>
+                            <button type="button" @click="addSlot()"
+                                    class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1 shadow-xs">
+                                <span>+ Tambah Sesi</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <template x-for="(slot, idx) in slots" :key="idx">
+                            <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 flex flex-col md:flex-row md:items-center gap-3">
+                                <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                    <div class="sm:col-span-4">
+                                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Nama Sesi</label>
+                                        <input type="text" :name="'time_slots[' + idx + '][label]'" x-model="slot.label" required
+                                               placeholder="Cth: Sesi Pagi / Tur Khusus"
+                                               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                    </div>
+
+                                    <div class="sm:col-span-4">
+                                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Rentang Jam</label>
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="time" :name="'time_slots[' + idx + '][start]'" x-model="slot.start" required
+                                                   class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                            <span class="text-xs text-slate-400">s/d</span>
+                                            <input type="time" :name="'time_slots[' + idx + '][end]'" x-model="slot.end" required
+                                                   class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div class="sm:col-span-4">
+                                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Keterangan Singkat</label>
+                                        <input type="text" :name="'time_slots[' + idx + '][description]'" x-model="slot.description"
+                                               placeholder="Cth: Kuota lengang & udara sejuk"
+                                               class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="pt-2 md:pt-0 flex justify-end">
+                                    <button type="button" @click="removeSlot(idx)"
+                                            class="p-2 rounded-xl text-red-500 hover:bg-red-50 hover:text-red-700 transition"
+                                            title="Hapus sesi ini">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- TAB 2: FASILITAS PENUNJANG --}}

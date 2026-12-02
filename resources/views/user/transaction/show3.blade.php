@@ -4,17 +4,71 @@
 
 @section('content')
 
-<section class="max-w-3xl mx-auto py-4 sm:py-8">
+<section class="py-4 sm:py-8">
 
-    <div class="bg-white rounded-sm border border-neutral-200 p-6 sm:p-10">
+    {{-- HEADER --}}
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-neutral-200">
+        <div>
+            <a href="{{ route('user.booking', $transaction->booking->museum->id) }}"
+               class="inline-flex items-center gap-1.5 text-xs text-[#5A5A5A] font-semibold uppercase tracking-wider hover:text-[#1A1A1A] transition duration-200 mb-3">
+                <span>←</span>
+                <span>Kembali ke Jadwal</span>
+            </a>
+            <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#1A1A1A] tracking-[-0.015em]">
+                Selesaikan <span class="italic">Pembayaran</span>
+            </h1>
+        </div>
+
+        <p class="text-xs font-medium text-[#8C3B2B] uppercase tracking-[0.2em]">
+            Langkah 2 dari 3
+        </p>
+    </div>
+
+    {{-- INSTITUTIONAL STEPPER --}}
+    <div class="flex justify-center mb-10">
+        <div class="flex items-center gap-3 sm:gap-5 w-full max-w-xl">
+            <div class="flex flex-col items-center flex-1">
+                <div class="w-9 h-9 rounded-md bg-[#F8F7F4] border border-[#8C3B2B] text-[#8C3B2B] flex items-center justify-center font-semibold text-xs">
+                    ✓
+                </div>
+                <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
+                    Jadwal &amp; Tiket
+                </span>
+            </div>
+
+            <div class="flex-1 h-[1px] bg-[#8C3B2B]"></div>
+
+            <div class="flex flex-col items-center flex-1">
+                <div class="w-9 h-9 rounded-md bg-[#8C3B2B] text-white flex items-center justify-center font-semibold text-xs">
+                    2
+                </div>
+                <span class="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A] text-center">
+                    Pembayaran
+                </span>
+            </div>
+
+            <div class="flex-1 h-[1px] bg-neutral-300"></div>
+
+            <div class="flex flex-col items-center flex-1">
+                <div class="w-9 h-9 rounded-md border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-white">
+                    3
+                </div>
+                <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
+                    E-Tiket QR
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto bg-white rounded-lg border border-neutral-200 p-6 sm:p-10">
 
         <div class="text-center pb-6 mb-6 border-b border-neutral-200">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B8860B] mb-2">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8C3B2B] mb-2">
                 Proses Pembayaran Midtrans
             </p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-[#1A1A1A] tracking-tight mb-2">
-                Selesaikan Pembayaran
-            </h1>
+            <h2 class="font-serif text-2xl sm:text-3xl font-normal text-[#1A1A1A] tracking-tight mb-2">
+                Instruksi Pembayaran
+            </h2>
             <p class="text-xs sm:text-sm text-[#5A5A5A]">
                 Pilih dan selesaikan pembayaran sesuai metode yang telah Anda tentukan.
             </p>
@@ -22,15 +76,15 @@
             {{-- STATUS --}}
             <div class="mt-5">
                 @if($transaction->payment_status == 'pending')
-                    <span class="inline-block px-3.5 py-1 rounded-sm bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold uppercase tracking-wider">
+                    <span class="inline-block px-3.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold uppercase tracking-wider">
                         Menunggu Pembayaran
                     </span>
                 @elseif($transaction->payment_status == 'paid')
-                    <span class="inline-block px-3.5 py-1 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold uppercase tracking-wider">
+                    <span class="inline-block px-3.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold uppercase tracking-wider">
                         Pembayaran Berhasil
                     </span>
                 @else
-                    <span class="inline-block px-3.5 py-1 rounded-sm bg-rose-50 border border-rose-200 text-[#8C3B2B] text-xs font-semibold uppercase tracking-wider">
+                    <span class="inline-block px-3.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-[#8C3B2B] text-xs font-semibold uppercase tracking-wider">
                         {{ ucfirst($transaction->payment_status) }}
                     </span>
                 @endif
@@ -210,8 +264,8 @@
                 @csrf
 
                 <button id="btn-confirm-payment"
-                        class="w-full py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300 disabled:opacity-60 disabled:cursor-not-allowed">
-                    Saya Sudah Bayar
+                        class="w-full py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-sm tracking-wide transition duration-300 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm">
+                    Saya sudah bayar
                 </button>
             </form>
 
@@ -221,23 +275,23 @@
         @elseif($transaction->payment_status == 'paid')
             <div class="max-w-xl mx-auto">
                 <a href="{{ route('user.ticket', $transaction->id) }}"
-                   class="w-full flex justify-center py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
-                    Lihat Tiket QR
+                   class="w-full flex justify-center py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-sm tracking-wide transition duration-300 shadow-sm">
+                    Lihat E-Tiket QR
                 </a>
             </div>
         @else
             <div class="max-w-xl mx-auto text-center space-y-3">
-                <div class="p-4 rounded-sm bg-rose-50 border border-rose-200 text-[#8C3B2B] text-xs font-medium">
+                <div class="p-4 rounded-md bg-rose-50 border border-rose-200 text-[#8C3B2B] text-xs font-medium">
                     Pembayaran gagal atau sudah kedaluwarsa. Tiket tidak dapat digunakan.
                 </div>
 
                 <a href="{{ route('user.booking', $transaction->booking->museum->id) }}"
-                   class="w-full flex justify-center py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
-                    Pesan Ulang Tiket
+                   class="w-full flex justify-center py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-sm tracking-wide transition duration-300 shadow-sm">
+                    Pesan ulang tiket
                 </a>
 
                 <a href="{{ route('user.home') }}"
-                   class="w-full flex justify-center py-3 rounded-sm border border-neutral-300 text-[#1A1A1A] text-xs font-semibold uppercase tracking-wider hover:bg-[#F8F7F4] transition duration-300">
+                   class="w-full flex justify-center py-3 rounded-md border border-neutral-300 text-[#1A1A1A] text-xs font-semibold uppercase tracking-wider hover:bg-[#F8F7F4] transition duration-300">
                     Kembali ke Beranda
                 </a>
             </div>

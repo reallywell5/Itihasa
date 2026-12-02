@@ -17,21 +17,21 @@
                     <span>←</span>
                     <span>Kembali ke Jadwal</span>
                 </a>
-                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-[#1A1A1A] tracking-tight">
-                    Metode Pembayaran
+                <h1 class="font-serif text-3xl sm:text-4xl font-normal text-[#1A1A1A] tracking-[-0.015em]">
+                    Metode <span class="italic">Pembayaran</span>
                 </h1>
             </div>
 
-            <p class="text-xs font-medium text-[#B8860B] uppercase tracking-[0.2em]">
+            <p class="text-xs font-medium text-[#8C3B2B] uppercase tracking-[0.2em]">
                 Langkah 2 dari 3
             </p>
         </div>
 
         {{-- STEPPER --}}
-        <div class="flex justify-center mb-8">
+        <div class="flex justify-center mb-10">
             <div class="flex items-center gap-3 sm:gap-5 w-full max-w-xl">
                 <div class="flex flex-col items-center flex-1">
-                    <div class="w-9 h-9 rounded-sm bg-[#F8F7F4] border border-[#1A1A1A] text-[#1A1A1A] flex items-center justify-center font-semibold text-xs">
+                    <div class="w-9 h-9 rounded-md bg-[#F8F7F4] border border-[#8C3B2B] text-[#8C3B2B] flex items-center justify-center font-semibold text-xs">
                         ✓
                     </div>
                     <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
@@ -39,10 +39,10 @@
                     </span>
                 </div>
 
-                <div class="flex-1 h-[1px] bg-[#1A1A1A]"></div>
+                <div class="flex-1 h-[1px] bg-[#8C3B2B]"></div>
 
                 <div class="flex flex-col items-center flex-1">
-                    <div class="w-9 h-9 rounded-sm bg-[#1A1A1A] text-white flex items-center justify-center font-semibold text-xs">
+                    <div class="w-9 h-9 rounded-md bg-[#8C3B2B] text-white flex items-center justify-center font-semibold text-xs">
                         2
                     </div>
                     <span class="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A] text-center">
@@ -53,7 +53,7 @@
                 <div class="flex-1 h-[1px] bg-neutral-300"></div>
 
                 <div class="flex flex-col items-center flex-1">
-                    <div class="w-9 h-9 rounded-sm border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-[#F8F7F4]">
+                    <div class="w-9 h-9 rounded-md border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-white">
                         3
                     </div>
                     <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
@@ -63,42 +63,37 @@
             </div>
         </div>
 
-        {{-- MIDTRANS BADGE --}}
-        <div class="flex justify-center mb-10">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs">
-                <span class="text-[#5A5A5A]">Pembayaran diproses aman melalui</span>
-                <span class="font-semibold text-[#1A1A1A]">Midtrans</span>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-8 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
 
             {{-- LEFT --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6 sm:p-8">
+            <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-8">
                 <div class="flex items-center justify-between pb-4 mb-6 border-b border-neutral-200">
-                    <h2 class="font-serif text-xl sm:text-2xl font-semibold text-[#1A1A1A]">
-                        Pilih Metode Pembayaran
-                    </h2>
-                    <span class="text-[11px] uppercase tracking-wider font-semibold text-[#5A5A5A]">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Metode Bayar</p>
+                        <h2 class="font-serif text-xl sm:text-2xl font-normal text-[#1A1A1A]">
+                            Pilih Metode Pembayaran
+                        </h2>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-md bg-[#F8F7F4] text-[#5A5A5A] border border-neutral-200">
                         Midtrans Gateway
                     </span>
                 </div>
 
                 <div class="space-y-3.5">
-                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-sm border border-neutral-200 hover:border-[#B8860B] cursor-pointer transition duration-200 bg-[#F8F7F4]/50 has-[:checked]:bg-white has-[:checked]:border-[#1A1A1A]">
+                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-md border border-neutral-200 hover:border-[#8C3B2B] cursor-pointer transition duration-200 bg-[#F8F7F4]/60 has-[:checked]:bg-[#F8F7F4] has-[:checked]:border-[#8C3B2B] has-[:checked]:ring-1 has-[:checked]:ring-[#8C3B2B]">
                         <div class="flex items-center gap-3.5">
-                            <input type="radio" name="payment_method" value="qris" checked class="accent-[#1A1A1A]">
+                            <input type="radio" name="payment_method" value="qris" checked class="accent-[#8C3B2B]">
                             <div>
                                 <span class="font-semibold text-sm text-[#1A1A1A] block">QRIS</span>
                                 <span class="text-xs text-[#5A5A5A]">GoPay, OVO, DANA, ShopeePay, BCA &amp; Bank Lainnya</span>
                             </div>
                         </div>
-                        <span class="text-[11px] uppercase tracking-wider text-[#B8860B] font-semibold shrink-0">Instan</span>
+                        <span class="text-[11px] uppercase tracking-wider text-[#8C3B2B] font-semibold shrink-0">Instan</span>
                     </label>
 
-                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-sm border border-neutral-200 hover:border-[#B8860B] cursor-pointer transition duration-200 bg-[#F8F7F4]/50 has-[:checked]:bg-white has-[:checked]:border-[#1A1A1A]">
+                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-md border border-neutral-200 hover:border-[#8C3B2B] cursor-pointer transition duration-200 bg-[#F8F7F4]/60 has-[:checked]:bg-[#F8F7F4] has-[:checked]:border-[#8C3B2B] has-[:checked]:ring-1 has-[:checked]:ring-[#8C3B2B]">
                         <div class="flex items-center gap-3.5">
-                            <input type="radio" name="payment_method" value="bank_transfer" class="accent-[#1A1A1A]">
+                            <input type="radio" name="payment_method" value="bank_transfer" class="accent-[#8C3B2B]">
                             <div>
                                 <span class="font-semibold text-sm text-[#1A1A1A] block">Transfer Bank (Virtual Account)</span>
                                 <span class="text-xs text-[#5A5A5A]">BCA, Mandiri, BNI, BRI Virtual Account</span>
@@ -107,9 +102,9 @@
                         <span class="text-xs text-[#5A5A5A] shrink-0">Midtrans VA</span>
                     </label>
 
-                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-sm border border-neutral-200 hover:border-[#B8860B] cursor-pointer transition duration-200 bg-[#F8F7F4]/50 has-[:checked]:bg-white has-[:checked]:border-[#1A1A1A]">
+                    <label class="flex items-center justify-between p-4 sm:p-5 rounded-md border border-neutral-200 hover:border-[#8C3B2B] cursor-pointer transition duration-200 bg-[#F8F7F4]/60 has-[:checked]:bg-[#F8F7F4] has-[:checked]:border-[#8C3B2B] has-[:checked]:ring-1 has-[:checked]:ring-[#8C3B2B]">
                         <div class="flex items-center gap-3.5">
-                            <input type="radio" name="payment_method" value="e_wallet" class="accent-[#1A1A1A]">
+                            <input type="radio" name="payment_method" value="e_wallet" class="accent-[#8C3B2B]">
                             <div>
                                 <span class="font-semibold text-sm text-[#1A1A1A] block">E-Wallet</span>
                                 <span class="text-xs text-[#5A5A5A]">Transfer langsung melalui GoPay atau DANA</span>
@@ -131,20 +126,23 @@
                     $total = $booking->total_price ?? $subtotal;
                 @endphp
 
-                <div class="sticky top-28 bg-[#F8F7F4] rounded-sm border border-neutral-200 p-6 sm:p-7">
-                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">Konfirmasi</p>
-                    <h2 class="font-serif text-2xl font-semibold text-[#1A1A1A] mb-5 pb-4 border-b border-neutral-200">
-                        Ringkasan Pesanan
+                <div class="sticky top-28 bg-white rounded-lg border border-neutral-200 p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Ringkasan</p>
+                    <h2 class="font-serif text-2xl font-normal text-[#1A1A1A] mb-5 pb-4 border-b border-neutral-200">
+                        Detail Pesanan
                     </h2>
 
                     <div class="space-y-4">
                         <div>
-                            <h3 class="font-serif font-semibold text-lg text-[#1A1A1A]">
+                            <h3 class="font-serif font-medium text-lg text-[#1A1A1A]">
                                 {{ $booking->museum->name }}
                             </h3>
-                            <p class="text-xs text-[#5A5A5A] mt-1">
-                                Tanggal: {{ \Carbon\Carbon::parse($booking->visit_date)->translatedFormat('d M Y') }}
-                            </p>
+                            <div class="mt-2 space-y-1 text-xs text-[#5A5A5A]">
+                                <p>Tanggal: {{ \Carbon\Carbon::parse($booking->visit_date)->translatedFormat('d M Y') }}</p>
+                                @if($booking->time_slot)
+                                    <p>Sesi: {{ $booking->time_slot }} WIB</p>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="border-t border-neutral-200 pt-4 space-y-2.5 text-xs">
@@ -172,17 +170,17 @@
 
                         <div class="border-t border-neutral-200 pt-4 flex justify-between items-baseline">
                             <span class="font-semibold text-sm text-[#1A1A1A]">
-                                Total Bayar
+                                Total bayar
                             </span>
-                            <span class="font-serif text-2xl font-semibold text-[#B8860B]">
+                            <span class="font-sans text-2xl font-semibold text-[#8C3B2B]">
                                 Rp {{ number_format($total, 0, ',', '.') }}
                             </span>
                         </div>
                     </div>
 
                     <button type="submit"
-                            class="mt-6 w-full py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
-                        Bayar Sekarang
+                            class="mt-6 w-full py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-sm tracking-wide transition duration-300 shadow-sm">
+                        Bayar sekarang
                     </button>
 
                     <p class="text-center text-[11px] text-[#5A5A5A] mt-3">

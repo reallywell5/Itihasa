@@ -4,7 +4,7 @@
 
 @section('content')
 
-<form action="{{ route('user.booking.store', $museum->id) }}" method="POST">
+<form id="booking-form" action="{{ route('user.booking.store', $museum->id) }}" method="POST">
 @csrf
 
 <section class="py-4 sm:py-8">
@@ -31,7 +31,7 @@
     <div class="flex justify-center mb-10">
         <div class="flex items-center gap-3 sm:gap-5 w-full max-w-xl">
             <div class="flex flex-col items-center flex-1">
-                <div class="w-9 h-9 rounded-sm bg-[#1A1A1A] text-white flex items-center justify-center font-semibold text-xs">
+                <div class="w-9 h-9 rounded-md bg-[#8C3B2B] text-white flex items-center justify-center font-semibold text-xs">
                     1
                 </div>
                 <span class="mt-2 text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A] text-center">
@@ -42,7 +42,7 @@
             <div class="flex-1 h-[1px] bg-neutral-300"></div>
 
             <div class="flex flex-col items-center flex-1">
-                <div class="w-9 h-9 rounded-sm border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-[#F8F7F4]">
+                <div class="w-9 h-9 rounded-md border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-white">
                     2
                 </div>
                 <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
@@ -53,7 +53,7 @@
             <div class="flex-1 h-[1px] bg-neutral-300"></div>
 
             <div class="flex flex-col items-center flex-1">
-                <div class="w-9 h-9 rounded-sm border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-[#F8F7F4]">
+                <div class="w-9 h-9 rounded-md border border-neutral-300 text-[#5A5A5A] flex items-center justify-center font-semibold text-xs bg-white">
                     3
                 </div>
                 <span class="mt-2 text-[11px] font-medium uppercase tracking-wider text-[#5A5A5A] text-center">
@@ -70,7 +70,7 @@
 
             {{-- ERRORS --}}
             @if ($errors->any())
-                <div class="p-4 bg-rose-50 text-[#8C3B2B] border border-rose-200 rounded-sm text-xs space-y-1">
+                <div class="p-4 bg-rose-50 text-[#8C3B2B] border border-rose-200 rounded-lg text-xs space-y-1">
                     @foreach ($errors->all() as $error)
                         <p>• {{ $error }}</p>
                     @endforeach
@@ -78,36 +78,87 @@
             @endif
 
             @if (session('error'))
-                <div class="p-4 bg-rose-50 text-[#8C3B2B] border border-rose-200 rounded-sm text-xs">
+                <div class="p-4 bg-rose-50 text-[#8C3B2B] border border-rose-200 rounded-lg text-xs">
                     {{ session('error') }}
                 </div>
             @endif
 
-            {{-- VISIT DATE --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6">
-                <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">01. Jadwal</p>
-                <h2 class="font-serif text-xl font-semibold text-[#1A1A1A] mb-4">
-                    Pilih Tanggal Kunjungan
-                </h2>
+            {{-- 01. JADWAL (TANGGAL & SESI KUNJUNGAN) --}}
+            <div class="bg-white rounded-lg border border-neutral-200 p-6 space-y-6">
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">01. Jadwal</p>
+                    <h2 class="font-serif text-xl font-normal text-[#1A1A1A]">
+                        Jadwal Kunjungan
+                    </h2>
+                </div>
 
-                <input type="date"
-                       name="visit_date"
-                       id="visit-date"
-                       required
-                       min="{{ date('Y-m-d') }}"
-                       class="w-full px-3.5 py-2.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#B8860B] transition">
+                <div>
+                    <label for="visit-date" class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
+                        Tanggal Kunjungan <span class="text-[#8C3B2B]">*</span>
+                    </label>
+                    <input type="date"
+                           name="visit_date"
+                           id="visit-date"
+                           required
+                           min="{{ date('Y-m-d') }}"
+                           value="{{ old('visit_date', date('Y-m-d')) }}"
+                           class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
 
-                <p id="quota-loading" class="text-xs text-[#5A5A5A] mt-2 hidden">
-                    Memeriksa ketersediaan kuota tiket...
-                </p>
+                    <p id="quota-loading" class="text-xs text-[#5A5A5A] mt-2 hidden">
+                        Memeriksa ketersediaan kuota tiket...
+                    </p>
+                </div>
+
+                <div class="pt-4 border-t border-neutral-200">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <p class="text-xs font-semibold text-[#1A1A1A]">
+                                Pilih Sesi Kunjungan <span class="text-[#8C3B2B]">*</span>
+                            </p>
+                            <p class="text-xs text-[#5A5A5A] mt-0.5">
+                                Pilih sesi kedatangan agar daya tampung ruang pameran tetap nyaman.
+                            </p>
+                        </div>
+                        <span class="text-[10px] uppercase tracking-[0.15em] font-semibold px-2.5 py-1 rounded-md bg-[#F8F7F4] text-[#8C3B2B] border border-neutral-200 shrink-0">
+                            Kapasitas Terkelola
+                        </span>
+                    </div>
+
+                    @php
+                        $availableSlots = $museum->getTimeSlots();
+                        $defaultSlot = old('time_slot', $availableSlots[0]['time'] ?? '08:30 - 11:00');
+                        $colClass = match(count($availableSlots)) {
+                            1 => 'sm:grid-cols-1 max-w-sm',
+                            2 => 'sm:grid-cols-2',
+                            default => 'sm:grid-cols-3',
+                        };
+                    @endphp
+
+                    <div class="grid grid-cols-1 {{ $colClass }} gap-3">
+                        @foreach($availableSlots as $idx => $slot)
+                            <label class="relative cursor-pointer border border-neutral-200 bg-[#F8F7F4]/60 rounded-md p-3.5 hover:border-[#8C3B2B] transition flex flex-col justify-between has-[:checked]:border-[#8C3B2B] has-[:checked]:bg-[#F8F7F4] has-[:checked]:ring-1 has-[:checked]:ring-[#8C3B2B]">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-semibold text-[#1A1A1A]">{{ $slot['label'] }}</span>
+                                    <input type="radio" name="time_slot" value="{{ $slot['time'] }}"
+                                           class="accent-[#8C3B2B] focus:ring-[#8C3B2B]"
+                                           {{ $defaultSlot === $slot['time'] ? 'checked' : '' }} required>
+                                </div>
+                                <div class="text-xs font-semibold text-[#8C3B2B]">{{ $slot['time'] }} WIB</div>
+                                @if(!empty($slot['description']))
+                                    <span class="text-[10px] text-[#5A5A5A] mt-1">{{ $slot['description'] }}</span>
+                                @endif
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
             </div>
 
-            {{-- VISITOR DETAILS --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6 space-y-4">
+            {{-- 02. DATA PEMESAN --}}
+            <div class="bg-white rounded-lg border border-neutral-200 p-6 space-y-4">
                 <div>
-                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">02. Identitas Pemesan</p>
-                    <h2 class="font-serif text-xl font-semibold text-[#1A1A1A]">
-                        Data Kunjungan
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">02. Data pemesan</p>
+                    <h2 class="font-serif text-xl font-normal text-[#1A1A1A]">
+                        Identitas &amp; Kontak Pemesan
                     </h2>
                 </div>
 
@@ -120,7 +171,7 @@
                            value="{{ old('nama_penanggung_jawab', auth()->user()->name) }}"
                            required
                            placeholder="Contoh: Budi Santoso"
-                           class="w-full px-3.5 py-2.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#B8860B] transition">
+                           class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -135,10 +186,11 @@
                                min="1"
                                required
                                placeholder="Total pengunjung"
-                               class="w-full px-3.5 py-2.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#B8860B] transition">
+                               class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
                         <p class="text-[11px] text-[#5A5A5A] mt-1">
-                            Harus sesuai dengan jumlah total tiket.
+                            Harus sesuai dengan jumlah total tiket yang dipilih.
                         </p>
+                        <p id="pax-mismatch-error" class="text-[11px] font-semibold text-red-600 mt-1 hidden"></p>
                     </div>
 
                     <div>
@@ -150,7 +202,7 @@
                                value="{{ old('kota_asal') }}"
                                required
                                placeholder="Contoh: Bandung"
-                               class="w-full px-3.5 py-2.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#B8860B] transition">
+                               class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
                     </div>
                 </div>
 
@@ -160,21 +212,22 @@
                     </label>
                     <input type="tel"
                            name="no_hp"
+                           id="no_hp"
                            value="{{ old('no_hp') }}"
                            required
-                           placeholder="08xxxxxxxxxx"
-                           pattern="[0-9+]{9,15}"
-                           class="w-full px-3.5 py-2.5 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#B8860B] transition">
+                           placeholder="08xxxxxxxxxx (10-13 digit)"
+                           class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
+                    <p id="no-hp-error" class="text-[11px] font-semibold text-red-600 mt-1 hidden"></p>
                 </div>
             </div>
 
             {{-- MANIFEST GROUP SECTION (AUTO SHOWN WHEN >= 6) --}}
-            <div id="manifest-section" class="bg-white rounded-sm border border-neutral-200 p-6 hidden">
+            <div id="manifest-section" class="bg-white rounded-lg border border-neutral-200 p-6 hidden">
                 <div class="flex items-center justify-between mb-2">
-                    <h2 class="font-serif text-xl font-semibold text-[#1A1A1A]">
+                    <h2 class="font-serif text-xl font-normal text-[#1A1A1A]">
                         Manifes Rombongan
                     </h2>
-                    <span id="manifest-count" class="text-xs font-semibold text-[#B8860B]"></span>
+                    <span id="manifest-count" class="text-xs font-semibold text-[#8C3B2B]"></span>
                 </div>
 
                 <p class="text-[#5A5A5A] text-xs mb-4">
@@ -184,24 +237,25 @@
                 <div id="manifest-inputs" class="space-y-2.5"></div>
             </div>
 
-            {{-- NOTIFICATION EMAIL --}}
-            <div class="bg-[#F8F7F4] rounded-sm border border-neutral-200 p-6">
-                <h2 class="font-serif text-lg font-semibold text-[#1A1A1A] mb-1">
+            {{-- 03. PENGIRIMAN E-TIKET DIGITAL --}}
+            <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">03. Pengiriman E-Tiket Digital</p>
+                <h2 class="font-serif text-lg font-normal text-[#1A1A1A] mb-1">
                     Pengiriman E-Tiket Digital
                 </h2>
                 <p class="text-[#5A5A5A] text-xs mb-3">
                     E-Tiket dan kode QR terenkripsi akan dikirimkan serta disimpan ke akun email Anda:
                 </p>
-                <div class="w-full px-3.5 py-2.5 rounded-sm border border-neutral-200 text-xs bg-white text-[#1A1A1A] font-medium">
+                <div class="w-full px-3.5 py-2.5 rounded-md border border-neutral-200 text-xs bg-[#F8F7F4] text-[#1A1A1A] font-medium">
                     {{ auth()->user()->email }}
                 </div>
             </div>
 
-            {{-- TICKET LIST --}}
-            <div class="bg-white rounded-sm border border-neutral-200 p-6">
-                <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">03. Pilihan Tiket</p>
-                <h2 class="font-serif text-xl font-semibold text-[#1A1A1A] mb-1">
-                    Kategori Tiket Masuk
+            {{-- 04. TIKET (KATEGORI TIKET MASUK) --}}
+            <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">04. Tiket</p>
+                <h2 class="font-serif text-xl font-normal text-[#1A1A1A] mb-1">
+                    Pilih Kategori Tiket
                 </h2>
                 <p class="text-[#5A5A5A] text-xs mb-5">
                     Sesuaikan jumlah tiket dengan kuota yang tersedia pada tanggal kunjungan.
@@ -211,11 +265,11 @@
                     @foreach($museum->tickets as $ticket)
                         <div class="flex items-center justify-between py-4" id="ticket-row-{{ $ticket->id }}">
                             <div>
-                                <h3 class="font-serif font-semibold text-base text-[#1A1A1A]">{{ $ticket->ticket_name }}</h3>
+                                <h3 class="font-serif font-medium text-base text-[#1A1A1A]">{{ $ticket->ticket_name }}</h3>
                                 <p class="text-xs font-semibold text-[#5A5A5A] mt-0.5">
                                     Rp {{ number_format($ticket->price, 0, ',', '.') }}
                                 </p>
-                                <p class="text-[11px] font-medium text-[#B8860B] mt-1"
+                                <p class="text-[11px] font-medium text-[#8C3B2B] mt-1"
                                    id="ticket-{{ $ticket->id }}-quota">
                                     Kuota: {{ $ticket->slot }} pax/hari
                                 </p>
@@ -230,7 +284,7 @@
                             <div class="flex items-center gap-2">
                                 <button type="button"
                                         onclick="changeQty({{ $ticket->id }}, -1)"
-                                        class="w-8 h-8 rounded-sm border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] font-semibold text-sm hover:border-[#1A1A1A] transition flex items-center justify-center">
+                                        class="w-8 h-8 rounded-md border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] font-semibold text-sm hover:border-[#1A1A1A] transition flex items-center justify-center">
                                     −
                                 </button>
 
@@ -242,33 +296,37 @@
                                 <button type="button"
                                         id="ticket-{{ $ticket->id }}-plus"
                                         onclick="changeQty({{ $ticket->id }}, 1)"
-                                        class="w-8 h-8 rounded-sm border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] font-semibold text-sm hover:border-[#1A1A1A] transition flex items-center justify-center">
+                                        class="w-8 h-8 rounded-md border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] font-semibold text-sm hover:border-[#1A1A1A] transition flex items-center justify-center">
                                     +
                                 </button>
                             </div>
                         </div>
                     @endforeach
                 </div>
+
+                <div id="ticket-mismatch-banner" class="hidden mt-3 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
             </div>
 
         </div>
 
         {{-- RIGHT SIDEBAR SUMMARY --}}
         <div>
-            <div class="sticky top-28 bg-[#F8F7F4] rounded-sm border border-neutral-200 p-6">
-                <p class="text-[10px] uppercase tracking-[0.2em] text-[#B8860B] font-semibold mb-1">Ringkasan</p>
-                <h2 class="font-serif text-2xl font-semibold text-[#1A1A1A] mb-5 pb-4 border-b border-neutral-200">
+            <div class="sticky top-28 bg-white rounded-lg border border-neutral-200 p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Ringkasan</p>
+                <h2 class="font-serif text-2xl font-normal text-[#1A1A1A] mb-5 pb-4 border-b border-neutral-200">
                     Detail Pesanan
                 </h2>
 
                 <div class="space-y-4">
                     <div>
-                        <h3 class="font-serif font-semibold text-lg text-[#1A1A1A]">
+                        <h3 class="font-serif font-medium text-lg text-[#1A1A1A]">
                             {{ $museum->name }}
                         </h3>
-                        <p id="summary-date" class="text-xs text-[#5A5A5A] mt-1">
-                            Tanggal: -
-                        </p>
+                        <div class="mt-2 space-y-1 text-xs text-[#5A5A5A]">
+                            <p id="summary-date">Tanggal: -</p>
+                            <p id="summary-session">Sesi: {{ $defaultSlot }} WIB</p>
+                            <p id="summary-ticket-count">Jumlah tiket: 0</p>
+                        </div>
                     </div>
 
                     <div id="ticket-summary" class="border-t border-neutral-200 pt-3 space-y-2 text-xs"></div>
@@ -277,7 +335,7 @@
                     <div class="border-t border-neutral-200 pt-4">
                         <label class="text-[11px] font-semibold text-[#1A1A1A] mb-2 flex items-center justify-between">
                             <span>Kupon Promo / Diskon</span>
-                            <span id="promo-applied-badge" class="hidden text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm">
+                            <span id="promo-applied-badge" class="hidden text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                                 ✓ Kupon Aktif
                             </span>
                         </label>
@@ -286,11 +344,11 @@
                                    name="promo_code"
                                    id="promo-code-input"
                                    placeholder="KODE PROMO"
-                                   class="flex-1 uppercase font-semibold px-3 py-2 rounded-sm bg-white border border-neutral-200 text-xs focus:outline-none focus:border-[#B8860B]">
+                                   class="flex-1 uppercase font-semibold px-3 py-2 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs focus:bg-white focus:outline-none focus:border-[#8C3B2B]">
                             <button type="button"
                                     id="btn-apply-promo"
                                     onclick="applyPromo()"
-                                    class="px-3.5 py-2 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                                    class="px-3.5 py-2 rounded-md bg-[#1A1A1A] hover:bg-[#8C3B2B] text-white text-xs font-medium transition duration-300">
                                 Pakai
                             </button>
                         </div>
@@ -311,23 +369,23 @@
 
                     <div class="border-t border-neutral-200 pt-4 flex justify-between items-baseline">
                         <span class="font-semibold text-sm text-[#1A1A1A]">
-                            Total Bayar
+                            Total bayar
                         </span>
-                        <span id="total-price" class="font-sans text-2xl font-semibold text-[#B8860B]">
+                        <span id="total-price" class="font-sans text-2xl font-semibold text-[#8C3B2B]">
                             Rp 0
                         </span>
                     </div>
                 </div>
 
                 {{-- BLACKOUT NOTICE --}}
-                <div id="blackout-notice" class="hidden mt-4 p-3.5 bg-rose-50 border border-rose-200 rounded-sm text-[#8C3B2B] text-xs font-medium">
+                <div id="blackout-notice" class="hidden mt-4 p-3.5 bg-rose-50 border border-rose-200 rounded-md text-[#8C3B2B] text-xs font-medium">
                     Museum tutup pada tanggal yang dipilih. Silakan pilih tanggal lain.
                 </div>
 
                 <button type="submit"
                         id="btn-submit-booking"
-                        class="mt-6 w-full py-3.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300 disabled:opacity-40 disabled:cursor-not-allowed">
-                    Lanjut ke Pembayaran →
+                        class="mt-6 w-full py-3.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-sm tracking-wide transition duration-300 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm">
+                    Lanjut ke pembayaran
                 </button>
             </div>
         </div>
@@ -345,8 +403,10 @@ const csrfToken = "{{ csrf_token() }}";
 
 let remainingQuota = {};
 let currentSubtotal = 0;
+let currentTotalQty = 0;
 let appliedDiscount = 0;
 let appliedPromoCode = '';
+let isBookingConfirmed = false;
 
 function changeQty(ticketId, change) {
     let input = document.getElementById('ticket-' + ticketId + '-input');
@@ -402,10 +462,12 @@ function updateTotal() {
     @endforeach
 
     currentSubtotal = total;
+    currentTotalQty = totalQty;
+    validateTicketMatch();
 
-    if (totalQty > 0) {
-        document.getElementById('jumlah_anggota').value = totalQty;
-        renderManifestInputs(totalQty);
+    const ticketCountEl = document.getElementById('summary-ticket-count');
+    if (ticketCountEl) {
+        ticketCountEl.innerText = 'Jumlah tiket: ' + totalQty;
     }
 
     document.getElementById('ticket-summary').innerHTML =
@@ -605,6 +667,189 @@ async function fetchQuota(visitDate) {
     }
 }
 
+function validateWhatsappNumber(forceShow = false) {
+    const input = document.getElementById('no_hp');
+    const errorEl = document.getElementById('no-hp-error');
+    const raw = (input.value || '').trim();
+
+    if (!raw && !forceShow) {
+        errorEl.classList.add('hidden');
+        input.classList.remove('border-red-500', 'ring-1', 'ring-red-400');
+        return true;
+    }
+
+    if (!/^\+?[0-9]+$/.test(raw)) {
+        errorEl.innerText = 'Nomor WhatsApp hanya boleh berisi angka (boleh diawali +).';
+        errorEl.classList.remove('hidden');
+        input.classList.add('border-red-500', 'ring-1', 'ring-red-400');
+        return false;
+    }
+
+    const digits = raw.replace(/\D/g, '');
+    let msg = '';
+
+    if (raw.startsWith('0')) {
+        if (digits.length < 10) {
+            msg = `Nomor WhatsApp terlalu pendek (${digits.length} digit). Umumnya berjumlah 10–13 digit.`;
+        } else if (digits.length > 13) {
+            msg = `Nomor WhatsApp kelebihan digit (${digits.length} digit). Maksimal 13 digit untuk awalan 08xx.`;
+        }
+    } else if (raw.startsWith('62') || raw.startsWith('+62')) {
+        if (digits.length < 11) {
+            msg = `Nomor WhatsApp terlalu pendek (${digits.length} digit). Umumnya 11–14 digit untuk kode +62.`;
+        } else if (digits.length > 14) {
+            msg = `Nomor WhatsApp kelebihan digit (${digits.length} digit). Maksimal 14 digit untuk kode +62.`;
+        }
+    } else {
+        if (digits.length < 10 || digits.length > 13) {
+            msg = `Jumlah nomor WhatsApp tidak sesuai (${digits.length} digit). Umumnya 10–13 digit.`;
+        }
+    }
+
+    if (msg) {
+        errorEl.innerText = msg;
+        errorEl.classList.remove('hidden');
+        input.classList.add('border-red-500', 'ring-1', 'ring-red-400');
+        return false;
+    }
+
+    errorEl.classList.add('hidden');
+    input.classList.remove('border-red-500', 'ring-1', 'ring-red-400');
+    return true;
+}
+
+function validateTicketMatch(forceShow = false) {
+    const paxInput = document.getElementById('jumlah_anggota');
+    const paxError = document.getElementById('pax-mismatch-error');
+    const ticketBanner = document.getElementById('ticket-mismatch-banner');
+    const manualPax = parseInt(paxInput.value, 10) || 0;
+
+    if (currentTotalQty === 0 && !forceShow) {
+        paxError.classList.add('hidden');
+        ticketBanner.classList.add('hidden');
+        paxInput.classList.remove('border-red-500', 'ring-1', 'ring-red-400');
+        return true;
+    }
+
+    if (manualPax !== currentTotalQty) {
+        const msg = `⚠️ Jumlah tiket yang diinput (${manualPax}) tidak sesuai dengan jumlah tiket yang dipilih (${currentTotalQty}).`;
+        paxError.innerText = msg;
+        paxError.classList.remove('hidden');
+        ticketBanner.innerText = msg;
+        ticketBanner.classList.remove('hidden');
+        paxInput.classList.add('border-red-500', 'ring-1', 'ring-red-400');
+        return false;
+    }
+
+    paxError.classList.add('hidden');
+    ticketBanner.classList.add('hidden');
+    paxInput.classList.remove('border-red-500', 'ring-1', 'ring-red-400');
+    return true;
+}
+
+document.getElementById('no_hp').addEventListener('input', () => validateWhatsappNumber(false));
+document.getElementById('no_hp').addEventListener('blur', () => validateWhatsappNumber(true));
+document.getElementById('jumlah_anggota').addEventListener('input', () => validateTicketMatch(false));
+document.getElementById('jumlah_anggota').addEventListener('change', () => validateTicketMatch(false));
+
+document.getElementById('booking-form').addEventListener('submit', function (e) {
+    if (isBookingConfirmed) {
+        return;
+    }
+
+    e.preventDefault();
+
+    const isWaValid = validateWhatsappNumber(true);
+    if (!isWaValid) {
+        document.getElementById('no_hp').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const errMsg = document.getElementById('no-hp-error').innerText || 'Nomor WhatsApp tidak sesuai.';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: 'Nomor WhatsApp Tidak Sesuai',
+                text: errMsg,
+                confirmButtonColor: '#102A43',
+            });
+        } else {
+            alert(errMsg);
+        }
+        return;
+    }
+
+    if (currentTotalQty <= 0) {
+        document.getElementById('ticket-mismatch-banner').innerText = '⚠️ Pilih minimal 1 tiket pada kategori tiket terlebih dahulu.';
+        document.getElementById('ticket-mismatch-banner').classList.remove('hidden');
+        document.getElementById('ticket-mismatch-banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const errMsg = 'Silakan pilih minimal 1 tiket sebelum melanjutkan ke pembayaran.';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Tiket Belum Dipilih',
+                text: errMsg,
+                confirmButtonColor: '#102A43',
+            });
+        } else {
+            alert(errMsg);
+        }
+        return;
+    }
+
+    const isPaxValid = validateTicketMatch(true);
+    if (!isPaxValid) {
+        document.getElementById('jumlah_anggota').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const errMsg = document.getElementById('pax-mismatch-error').innerText || 'Jumlah tiket tidak sesuai.';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: 'Jumlah Tiket Tidak Sesuai',
+                text: errMsg,
+                confirmButtonColor: '#102A43',
+            });
+        } else {
+            alert(errMsg);
+        }
+        return;
+    }
+
+    const form = this;
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Konfirmasi Kategori Usia Tiket',
+            html: `
+                <div class="text-left text-xs sm:text-sm space-y-2.5 leading-relaxed text-slate-700">
+                    <p>Pastikan tiket yang Anda pesan <strong>sudah sesuai dengan kategori usia pengunjung yang sebenarnya</strong> (Dewasa, Pelajar/Mahasiswa, atau Anak-anak).</p>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold">
+                        ⚠️ Peringatan: Jika tidak sesuai dengan kategori usia sebenarnya saat verifikasi di loket museum, pengunjung akan dikenai <strong>denda 2x lipat</strong>.
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Sudah Sesuai & Lanjut Bayar',
+            cancelButtonText: 'Periksa Kembali',
+            confirmButtonColor: '#102A43',
+            cancelButtonColor: '#94a3b8',
+            reverseButtons: true,
+        }).then((result) => {
+            if (result.isConfirmed) {
+                isBookingConfirmed = true;
+                form.submit();
+            }
+        });
+    } else {
+        if (confirm("Peringatan: Pastikan tiket sudah sesuai kategori usia sebenarnya. Ketidaksesuaian saat verifikasi di loket akan dikenai denda 2x lipat.\n\nLanjutkan ke pembayaran?")) {
+            isBookingConfirmed = true;
+            form.submit();
+        }
+    }
+});
+
+const initialVisitDate = document.getElementById('visit-date').value;
+if (initialVisitDate) {
+    document.getElementById('summary-date').innerText = 'Tanggal: ' + initialVisitDate;
+    fetchQuota(initialVisitDate);
+}
+
 document.getElementById('visit-date').addEventListener('change', function () {
     document.getElementById('summary-date').innerText =
         'Tanggal: ' + this.value;
@@ -612,6 +857,15 @@ document.getElementById('visit-date').addEventListener('change', function () {
     if (this.value) {
         fetchQuota(this.value);
     }
+});
+
+document.querySelectorAll('input[name="time_slot"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+        const sessionEl = document.getElementById('summary-session');
+        if (sessionEl && this.checked) {
+            sessionEl.innerText = 'Sesi: ' + this.value + ' WIB';
+        }
+    });
 });
 
 let manifestValues = @json(old('manifest', []));

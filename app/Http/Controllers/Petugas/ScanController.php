@@ -101,7 +101,16 @@ class ScanController extends Controller
                     $updatedManifest = ! empty($manifestChecked)
                         ? array_values(array_unique(array_merge($existingManifest, $manifestChecked)))
                         : (is_array($tx->booking->manifest) ? $tx->booking->manifest : []);
-                    $newPax = ! empty($updatedManifest) ? count($updatedManifest) : $totalMembers;
+
+                    if (! empty($updatedManifest)) {
+                        $newPax = count($updatedManifest);
+                    } elseif (! empty($item['pax_entered'])) {
+                        $alreadyScanned = (int) ($tx->scanned_pax ?? 0);
+                        $newPax = min($totalMembers, $alreadyScanned + max(1, (int) $item['pax_entered']));
+                    } else {
+                        $newPax = $totalMembers;
+                    }
+
                     $isFull = $newPax >= $totalMembers;
 
                     $tx->update([

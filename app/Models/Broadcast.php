@@ -12,6 +12,7 @@ class Broadcast extends Model
 
     protected $fillable = [
         'created_by_user_id',
+        'museum_id',
         'title',
         'message',
         'urgency',
@@ -30,6 +31,11 @@ class Broadcast extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function museum()
+    {
+        return $this->belongsTo(Museum::class);
     }
 
     public function reads()

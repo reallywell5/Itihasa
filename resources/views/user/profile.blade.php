@@ -363,11 +363,23 @@
                 <div class="relative overflow-hidden rounded-sm bg-[#121212] text-white p-6 sm:p-8 border border-neutral-800">
                     <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
                         <div>
-                            <span class="inline-block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59B27] mb-2">
-                                PASPOR BUDAYA NUSANTARA
-                            </span>
-                            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white tracking-tight">
-                                {{ $passportData['rank_name'] }}
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <span class="inline-block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C59B27]">
+                                    PASPOR BUDAYA NUSANTARA
+                                </span>
+                                @if(!empty($passportData['passport_serial']))
+                                    <span class="px-2 py-0.5 rounded-sm bg-white/10 text-neutral-300 font-mono text-[10px] border border-white/15">
+                                        {{ $passportData['passport_serial'] }}
+                                    </span>
+                                @endif
+                            </div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-white tracking-tight flex flex-wrap items-center gap-2.5">
+                                <span>{{ $passportData['rank_name'] }}</span>
+                                @if(!empty($passportData['rank_level']))
+                                    <span class="text-xs font-sans font-semibold text-[#C59B27] px-2.5 py-0.5 rounded-sm bg-white/10 border border-[#C59B27]/40">
+                                        Tingkat {{ $passportData['rank_level'] }}/4
+                                    </span>
+                                @endif
                             </h2>
                             <p class="text-xs text-neutral-300 mt-1.5 max-w-md leading-relaxed">
                                 @if($passportData['next_target'])
