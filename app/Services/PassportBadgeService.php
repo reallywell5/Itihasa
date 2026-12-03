@@ -265,7 +265,7 @@ class PassportBadgeService
             $nextTarget = 3;
             $rankPerk = 'Pin Kolektor Perintis + Kupon Diskon 10%';
         } else {
-            $rankName = 'Perintis Pemula';
+            $rankName = 'Perintis Budaya';
             $rankLevel = 1;
             $nextTarget = 1;
             $rankPerk = 'Kunjungi 1 museum pertamamu untuk membuka Pin Kolektor & Diskon 10%!';

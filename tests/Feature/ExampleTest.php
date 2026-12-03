@@ -126,11 +126,11 @@ class ExampleTest extends TestCase
         $response->assertRedirect(route('user.payment', $booking->id));
     }
 
-    public function test_group_booking_requires_manifest(): void
+    public function test_group_booking_succeeds_with_representative_only(): void
     {
         $visitor = User::create([
-            'name' => 'Pemesan Rombongan Tanpa Manifes',
-            'email' => 'grup.error@test.com',
+            'name' => 'Pemesan Rombongan Perwakilan',
+            'email' => 'grup.perwakilan@test.com',
             'password' => bcrypt('password123'),
             'role' => 'visitor',
         ]);
@@ -157,11 +157,14 @@ class ExampleTest extends TestCase
             'kota_asal' => 'Jakarta',
             'no_hp' => '081234567890',
             'ticket_'.$ticket->id => 6,
-            // manifest missing
+            // Cukup perwakilan saja, manifes 30 nama tidak wajib
         ]);
 
-        $response->assertSessionHasErrors(['manifest']);
-        $this->assertEquals(0, Booking::where('user_id', $visitor->id)->count());
+        $booking = Booking::where('user_id', $visitor->id)->first();
+        $this->assertNotNull($booking);
+        $this->assertTrue((bool) $booking->is_rombongan);
+        $this->assertEquals(60000, $booking->total_price);
+        $response->assertRedirect(route('user.payment', $booking->id));
     }
 
     public function test_visitor_can_simulate_midtrans_payment_confirmation(): void

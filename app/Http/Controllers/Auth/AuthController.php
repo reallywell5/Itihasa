@@ -14,13 +14,17 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request)
     {
+        $this->storeIntendedUrlIfNeeded($request);
+
         return view('auth.login');
     }
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
+        $this->storeIntendedUrlIfNeeded($request);
+
         return view('auth.register');
     }
 
@@ -56,8 +60,11 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        return redirect()->route('login')
-            ->with('success', 'Registration successful. Please login to continue.');
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('user.home'))
+            ->with('success', 'Pendaftaran berhasil! Selamat datang di Itihasa.');
     }
 
     public function login(Request $request)
@@ -88,15 +95,20 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Redirect berdasarkan role
+        // Redirect berdasarkan role (Admin, Super Admin, dan Staff selalu masuk ke dashboard masing-masing)
         if (in_array($user->role, ['super_admin', 'admin'])) {
-            return redirect()->intended(route('admin.dashboard'));
+            session()->forget('url.intended');
+
+            return redirect()->route('admin.dashboard');
         }
 
         if ($user->role === 'staff') {
-            return redirect()->intended(route('petugas.dashboard'));
+            session()->forget('url.intended');
+
+            return redirect()->route('petugas.dashboard');
         }
 
+        // Halaman terakhir yang dibuka HANYA diperuntukkan bagi pengunjung (visitor)
         return redirect()->intended(route('user.home'));
     }
 
@@ -126,5 +138,30 @@ class AuthController extends Controller
     private function throttleKey(Request $request)
     {
         return Str::lower($request->email).'|'.$request->ip();
+    }
+
+    /**
+     * Simpan halaman terakhir yang dibuka user sebagai intended URL
+     * jika belum ada intended URL yang ditetapkan oleh middleware auth.
+     */
+    private function storeIntendedUrlIfNeeded(Request $request): void
+    {
+        if (session()->has('url.intended')) {
+            return;
+        }
+
+        $previous = url()->previous();
+        $appUrl = rtrim(url('/'), '/');
+
+        if (! $previous || ! str_starts_with($previous, $appUrl)) {
+            return;
+        }
+
+        $path = parse_url($previous, PHP_URL_PATH) ?: '/';
+        $excludedPaths = ['/login', '/register', '/logout'];
+
+        if (! in_array($path, $excludedPaths, true)) {
+            session()->put('url.intended', $previous);
+        }
     }
 }

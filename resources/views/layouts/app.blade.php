@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>@yield('title') - Itihasa Control Panel</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&display=swap" rel="stylesheet">
+
     @if (file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/main.js'])
     @else
@@ -14,6 +18,7 @@
 
     <style>
         body {
+            font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
             background: #f8fafc;
             -webkit-tap-highlight-color: transparent;
         }
@@ -46,6 +51,39 @@
         }
 
         [x-cloak] { display: none !important; }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: 'Times New Roman', Times, serif, 'Plus Jakarta Sans', sans-serif !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            aside, header, nav, .print\:hidden {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .flex-1 {
+                flex: 1 1 100% !important;
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+            .min-h-screen, .flex {
+                display: block !important;
+                min-height: auto !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 1.2cm 1.5cm 1.5cm 1.5cm;
+            }
+        }
     </style>
 </head>
 
@@ -55,7 +93,7 @@
     {{-- ======================================================= --}}
     {{-- DESKTOP SIDEBAR (lg+)                                   --}}
     {{-- ======================================================= --}}
-    <aside class="hidden lg:flex w-64 xl:w-72 bg-white border-r border-slate-100 flex-col shrink-0 sticky top-0 h-screen z-30 shadow-sm">
+    <aside class="print:hidden hidden lg:flex w-64 xl:w-72 bg-white border-r border-slate-100 flex-col shrink-0 sticky top-0 h-screen z-30 shadow-sm">
         {{-- LOGO --}}
         <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
             <img src="{{ asset('images/logo-itihasa.png') }}"
@@ -75,8 +113,10 @@
                 {{-- ======================================================= --}}
                 {{-- MENU EKSKLUSIF SUPER ADMIN (EKOSISTEM GLOBAL)             --}}
                 {{-- ======================================================= --}}
-                <p class="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-widest text-purple-600">
-                    Pemantauan Ekosistem
+                {{-- MENU SUPER ADMIN                                          --}}
+                {{-- ======================================================= --}}
+                <p class="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                    Menu Utama
                 </p>
 
                 <a href="{{ route('admin.dashboard') }}"
@@ -85,7 +125,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10"/>
                     </svg>
-                    <span>Pusat Pemantauan</span>
+                    <span>Dashboard</span>
                 </a>
 
                 <a href="{{ route('museums.index') }}"
@@ -94,7 +134,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
-                    <span>Direktori Museum</span>
+                    <span>Data Museum</span>
                 </a>
 
                 <a href="{{ route('users.index') }}"
@@ -103,7 +143,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-4M9 20H4v-2a4 4 0 015-4m4-4a4 4 0 11-8 0 4 4 0 018 0m6 0a4 4 0 11-8 0"/>
                     </svg>
-                    <span>Kelola Akun</span>
+                    <span>Pengguna & Admin</span>
                 </a>
 
                 <a href="{{ route('admin.broadcasts.index') }}"
@@ -112,11 +152,11 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
                     </svg>
-                    <span>Broadcast Resmi</span>
+                    <span>Pengumuman</span>
                 </a>
 
-                <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-purple-600">
-                    Pemantauan Finansial & Ulasan
+                <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                    Transaksi & Ulasan
                 </p>
 
                 <a href="{{ route('transactions.index') }}"
@@ -125,7 +165,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                     </svg>
-                    <span>Pantau Transaksi</span>
+                    <span>Transaksi Tiket</span>
                 </a>
 
                 <a href="{{ route('payments.index') }}"
@@ -134,7 +174,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
                     </svg>
-                    <span>Pantau Pembayaran</span>
+                    <span>Pembayaran</span>
                 </a>
 
                 <a href="{{ route('admin.reviews.index') }}"
@@ -143,7 +183,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
                     </svg>
-                    <span>Pantau Ulasan</span>
+                    <span>Ulasan Pengunjung</span>
                 </a>
 
             @else
@@ -166,6 +206,15 @@
                 <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
                     Data Operasional
                 </p>
+
+                <a href="{{ route('admin.schedules.index') }}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all
+                   {{ request()->routeIs('admin.schedules.*') ? 'menu-active' : 'menu-normal' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Jadwal Kunjungan</span>
+                </a>
 
                 <a href="{{ route('admin.museum.profile.edit') }}"
                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all
@@ -227,7 +276,16 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
                     </svg>
-                    <span>Ulasan & Respon</span>
+                    <span>Ulasan dan Bintang</span>
+                </a>
+
+                <a href="{{ route('admin.broadcasts.index') }}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all
+                   {{ request()->routeIs('admin.broadcasts.*') ? 'menu-active' : 'menu-normal' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                    </svg>
+                    <span>Pengumuman Museum</span>
                 </a>
 
                 <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
@@ -281,7 +339,7 @@
     {{-- ======================================================= --}}
     {{-- TABLET ICON SIDEBAR (md to lg)                          --}}
     {{-- ======================================================= --}}
-    <aside class="hidden md:flex lg:hidden w-16 bg-white border-r border-slate-100 flex-col items-center py-4 shrink-0 sticky top-0 h-screen z-30 shadow-sm">
+    <aside class="print:hidden hidden md:flex lg:hidden w-16 bg-white border-r border-slate-100 flex-col items-center py-4 shrink-0 sticky top-0 h-screen z-30 shadow-sm">
         <a href="{{ route('admin.dashboard') }}" class="mb-4">
             <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-8 h-8 object-contain">
         </a>
@@ -289,43 +347,48 @@
         <div class="flex-1 space-y-2 flex flex-col items-center">
             @if(Auth::user()?->isSuperAdmin())
                 <a href="{{ route('admin.dashboard') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.dashboard') ? 'menu-active' : 'menu-normal' }}" title="Pusat Pemantauan">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.dashboard') ? 'menu-active' : 'menu-normal' }}" title="Dashboard">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10"/></svg>
                 </a>
 
                 <a href="{{ route('museums.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('museums.*') ? 'menu-active' : 'menu-normal' }}" title="Direktori Museum">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('museums.*') ? 'menu-active' : 'menu-normal' }}" title="Data Museum">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                 </a>
 
                 <a href="{{ route('users.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('users.*') ? 'menu-active' : 'menu-normal' }}" title="User & Admin">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('users.*') ? 'menu-active' : 'menu-normal' }}" title="Pengguna & Admin">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-4M9 20H4v-2a4 4 0 015-4m4-4a4 4 0 11-8 0 4 4 0 018 0m6 0a4 4 0 11-8 0"/></svg>
                 </a>
 
                 <a href="{{ route('admin.broadcasts.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.broadcasts.*') ? 'menu-active' : 'menu-normal' }}" title="Broadcast Resmi">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.broadcasts.*') ? 'menu-active' : 'menu-normal' }}" title="Pengumuman">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
                 </a>
 
                 <a href="{{ route('transactions.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}" title="Audit Transaksi">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}" title="Transaksi Tiket">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                 </a>
 
                 <a href="{{ route('payments.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}" title="Audit Pembayaran">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}" title="Pembayaran">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                 </a>
 
                 <a href="{{ route('admin.reviews.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}" title="Moderasi Ulasan">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}" title="Ulasan Pengunjung">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                 </a>
             @else
                 <a href="{{ route('admin.dashboard') }}"
                    class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.dashboard') ? 'menu-active' : 'menu-normal' }}" title="Dashboard Museum">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10"/></svg>
+                </a>
+
+                <a href="{{ route('admin.schedules.index') }}"
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.schedules.*') ? 'menu-active' : 'menu-normal' }}" title="Jadwal Kunjungan">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </a>
 
                 <a href="{{ route('admin.museum.profile.edit') }}"
@@ -359,7 +422,7 @@
                 </a>
 
                 <a href="{{ route('admin.reviews.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}" title="Ulasan">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}" title="Ulasan dan Bintang">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
                 </a>
 
@@ -452,61 +515,61 @@
                 {{-- DRAWER LINKS --}}
                 <nav class="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-230px)]">
                     @if(Auth::user()?->isSuperAdmin())
-                        <p class="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-widest text-purple-600">
-                            Pemantauan Global
+                        <p class="px-3 pt-2 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                            Menu Utama
                         </p>
 
                         <a href="{{ route('admin.dashboard') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('admin.dashboard') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10"/></svg>
-                            <span>Pusat Pemantauan</span>
+                            <span>Dashboard</span>
                         </a>
 
                         <a href="{{ route('museums.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('museums.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                            <span>Direktori Museum</span>
+                            <span>Data Museum</span>
                         </a>
 
                         <a href="{{ route('users.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('users.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-4M9 20H4v-2a4 4 0 015-4m4-4a4 4 0 11-8 0 4 4 0 018 0m6 0a4 4 0 11-8 0"/></svg>
-                            <span>User & Admin</span>
+                            <span>Pengguna & Admin</span>
                         </a>
 
                         <a href="{{ route('admin.broadcasts.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('admin.broadcasts.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                            <span>Broadcast Resmi</span>
+                            <span>Pengumuman</span>
                         </a>
 
-                        <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-purple-600">
-                            Audit & Finansial
+                        <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                            Transaksi & Ulasan
                         </p>
 
                         <a href="{{ route('transactions.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                            <span>Audit Transaksi</span>
+                            <span>Transaksi Tiket</span>
                         </a>
 
                         <a href="{{ route('payments.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                            <span>Audit Pembayaran</span>
+                            <span>Pembayaran</span>
                         </a>
 
                         <a href="{{ route('admin.reviews.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                            <span>Moderasi Ulasan</span>
+                            <span>Ulasan Pengunjung</span>
                         </a>
 
                     @else
@@ -524,6 +587,13 @@
                         <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
                             Data Operasional
                         </p>
+
+                        <a href="{{ route('admin.schedules.index') }}"
+                           class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
+                           {{ request()->routeIs('admin.schedules.*') ? 'menu-active' : 'menu-normal' }}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <span>Jadwal Kunjungan</span>
+                        </a>
 
                         <a href="{{ route('admin.museum.profile.edit') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
@@ -571,7 +641,7 @@
                            class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
                            {{ request()->routeIs('admin.reviews.*') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.539 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.539-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                            <span>Ulasan & Respon</span>
+                            <span>Ulasan dan Bintang</span>
                         </a>
 
                         <p class="px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">
@@ -620,7 +690,7 @@
     <div class="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
 
         {{-- TOP NAVBAR --}}
-        <header class="h-14 sm:h-16 bg-white border-b border-slate-100 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+        <header class="print:hidden h-14 sm:h-16 bg-white border-b border-slate-100 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 shadow-sm">
             <div class="flex items-center gap-3">
                 {{-- MOBILE HAMBURGER BUTTON --}}
                 <button @click="mobileMenuOpen = true"

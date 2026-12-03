@@ -3,13 +3,23 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\Broadcast;
 use App\Models\Museum;
+use Illuminate\Support\Facades\Schema;
 
 class MuseumController extends Controller
 {
     public function show($id)
     {
-        $museum = Museum::with(['wishlists', 'galleries', 'tickets', 'reviews.user'])->findOrFail($id);
+        $hasIsHidden = Schema::hasColumn('reviews', 'is_hidden');
+        $hasBroadcastMuseumId = Schema::hasColumn('broadcasts', 'museum_id');
+
+        $museum = Museum::with([
+            'wishlists',
+            'galleries',
+            'tickets',
+            'reviews' => fn ($q) => $q->when($hasIsHidden, fn ($sq) => $sq->where('is_hidden', false))->with('user'),
+        ])->findOrFail($id);
 
         // Extract city from address
         $city = '';
@@ -54,8 +64,24 @@ class MuseumController extends Controller
             $nearby->trail_maps_url = 'https://www.google.com/maps/dir/?api=1&origin='.urlencode($museum->name.' '.$museum->address).'&destination='.urlencode($nearby->name.' '.$nearby->address);
         }
 
-        $allReviews = $museum->reviews()->with('user')->latest()->get();
+        $allReviews = $museum->reviews()
+            ->when($hasIsHidden, fn ($q) => $q->where('is_hidden', false))
+            ->with('user')
+            ->latest()
+            ->get();
 
-        return view('user.museum-detail', compact('museum', 'nearbyMuseums', 'allReviews'));
+        // Ambil pengumuman darurat / informasi resmi aktif (Lokal Museum & Global)
+        $activeBroadcasts = Broadcast::active()
+            ->forRole('visitor')
+            ->when($hasBroadcastMuseumId, function ($query) use ($museum) {
+                $query->where(function ($q) use ($museum) {
+                    $q->where('museum_id', $museum->id)
+                        ->orWhereNull('museum_id');
+                });
+            })
+            ->latest()
+            ->get();
+
+        return view('user.museum-detail', compact('museum', 'nearbyMuseums', 'allReviews', 'activeBroadcasts'));
     }
 }

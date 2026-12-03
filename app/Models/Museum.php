@@ -23,11 +23,13 @@ class Museum extends Model
         'closing_time',
         'facilities',
         'operational_hours',
+        'time_slots',
     ];
 
     protected $casts = [
         'facilities' => 'array',
         'operational_hours' => 'array',
+        'time_slots' => 'array',
     ];
 
     public function isActive(): bool
@@ -48,6 +50,72 @@ class Museum extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    /**
+     * Dapatkan daftar sesi kunjungan (time slots) aktif museum.
+     * Mengembalikan sesi kustom jika sudah dikonfigurasi admin,
+     * atau 3 sesi standar default jika belum diset.
+     *
+     * @return array<int, array{label: string, start: string, end: string, time: string, description: string}>
+     */
+    public function getTimeSlots(): array
+    {
+        if (! empty($this->time_slots) && is_array($this->time_slots)) {
+            $slots = array_values(array_filter($this->time_slots, function ($s) {
+                return ! empty($s['time']) || (! empty($s['start']) && ! empty($s['end']));
+            }));
+
+            if (! empty($slots)) {
+                return array_map(function ($s) {
+                    $time = ! empty($s['time'])
+                        ? $s['time']
+                        : trim(($s['start'] ?? '').' - '.($s['end'] ?? ''));
+
+                    return [
+                        'label' => $s['label'] ?? 'Sesi Kunjungan',
+                        'start' => $s['start'] ?? '',
+                        'end' => $s['end'] ?? '',
+                        'time' => $time,
+                        'description' => $s['description'] ?? '',
+                    ];
+                }, $slots);
+            }
+        }
+
+        return self::defaultTimeSlots();
+    }
+
+    /**
+     * 3 Sesi Kunjungan default aplikasi Itihasa.
+     *
+     * @return array<int, array{label: string, start: string, end: string, time: string, description: string}>
+     */
+    public static function defaultTimeSlots(): array
+    {
+        return [
+            [
+                'label' => 'Sesi Pagi',
+                'start' => '08:30',
+                'end' => '11:00',
+                'time' => '08:30 - 11:00',
+                'description' => 'Sirkulasi udara segar & kuota lengang',
+            ],
+            [
+                'label' => 'Sesi Siang',
+                'start' => '11:30',
+                'end' => '14:00',
+                'time' => '11:30 - 14:00',
+                'description' => 'Pencahayaan galeri optimal',
+            ],
+            [
+                'label' => 'Sesi Sore',
+                'start' => '14:00',
+                'end' => '16:30',
+                'time' => '14:00 - 16:30',
+                'description' => 'Suasana tenang & tur senja',
+            ],
+        ];
     }
 
     // Relasi

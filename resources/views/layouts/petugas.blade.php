@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>@yield('title') - Petugas Loket Itihasa</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&display=swap" rel="stylesheet">
+
     @if (file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/main.js'])
     @else
@@ -14,6 +18,7 @@
 
     <style>
         body {
+            font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
             background: #f8fafc;
             -webkit-tap-highlight-color: transparent;
         }
@@ -119,6 +124,15 @@
                 </svg>
                 <span>Riwayat Scan</span>
             </a>
+
+            <a href="{{ route('petugas.shift-handover.index') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all
+               {{ request()->routeIs('petugas.shift-handover.*') ? 'menu-active' : 'menu-normal' }}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                </svg>
+                <span>Serah Terima Shift</span>
+            </a>
         </nav>
 
         {{-- LOGOUT BUTTON --}}
@@ -168,6 +182,11 @@
             <a href="{{ route('petugas.riwayat') }}"
                class="p-2.5 rounded-xl transition {{ request()->routeIs('petugas.riwayat') ? 'menu-active' : 'menu-normal' }}" title="Riwayat Scan">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </a>
+
+            <a href="{{ route('petugas.shift-handover.index') }}"
+               class="p-2.5 rounded-xl transition {{ request()->routeIs('petugas.shift-handover.*') ? 'menu-active' : 'menu-normal' }}" title="Serah Terima Shift">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
             </a>
 
 
@@ -275,6 +294,13 @@
                        {{ request()->routeIs('petugas.riwayat') ? 'menu-active' : 'menu-normal' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>Riwayat Scan</span>
+                    </a>
+
+                    <a href="{{ route('petugas.shift-handover.index') }}"
+                       class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition
+                       {{ request()->routeIs('petugas.shift-handover.*') ? 'menu-active' : 'menu-normal' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                        <span>Serah Terima Shift</span>
                     </a>
                 </nav>
             </div>
@@ -395,6 +421,14 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span>Riwayat Scan Tiket</span>
+                        </a>
+
+                        <a href="{{ route('petugas.shift-handover.index') }}"
+                           class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                            </svg>
+                            <span>Serah Terima Shift</span>
                         </a>
                     </div>
 

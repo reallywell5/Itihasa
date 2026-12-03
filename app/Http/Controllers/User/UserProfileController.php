@@ -17,6 +17,15 @@ class UserProfileController extends Controller
     {
         $user = Auth::user();
 
+        // Admin dan Petugas diarahkan ke dashboard & profil manajemen masing-masing
+        if (in_array($user->role, ['super_admin', 'admin'])) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->role === 'staff') {
+            return redirect()->route('petugas.dashboard');
+        }
+
         // 1. Loop untuk mengecek apakah booking paid sudah lewat tanggal kunjungan atau jam operasional
         $paidTransactions = Transaction::with(['booking.museum'])
             ->whereHas('booking', function ($query) use ($user) {
@@ -104,6 +113,14 @@ class UserProfileController extends Controller
     public function edit()
     {
         $user = Auth::user();
+
+        if (in_array($user->role, ['super_admin', 'admin'])) {
+            return redirect()->route('admin.profile.edit');
+        }
+
+        if ($user->role === 'staff') {
+            return redirect()->route('petugas.profil.edit');
+        }
 
         return view('user.profile-edit', compact('user'));
     }
