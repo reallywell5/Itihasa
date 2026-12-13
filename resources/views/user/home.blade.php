@@ -15,14 +15,25 @@
 {{-- ===================================================================== --}}
 <section class="relative min-h-[85vh] w-full flex items-end overflow-hidden bg-[#121212]">
     {{-- BACKGROUND VIDEO --}}
-    <video autoplay
+    <video id="hero-bg-video"
+           autoplay
            muted
            loop
            playsinline
-           poster="{{ asset('images/institutional/hero-museum.jpg') }}"
+           preload="auto"
            class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none">
         <source src="{{ asset('images/' . rawurlencode('Adobe Express - video museum.mp4')) }}" type="video/mp4">
+        <source src="{{ asset('images/' . rawurlencode('Video Museum.mp4')) }}" type="video/mp4">
     </video>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const v = document.getElementById('hero-bg-video');
+            if (v) {
+                v.muted = true;
+                v.play().catch(() => {});
+            }
+        });
+    </script>
 
     {{-- SUBTLE DARK EDITORIAL GRADIENT OVERLAY FOR TEXT READABILITY --}}
     <div class="absolute inset-0 bg-gradient-to-t from-[#121212]/90 via-[#121212]/40 to-[#121212]/25"></div>
@@ -55,7 +66,8 @@
 {{-- 2. QUICK INFO BAR (INFORMASI KUNJUNGAN RINGKAS — 3 KOLOM)             --}}
 {{-- ===================================================================== --}}
 @php
-    $minCatalogPrice = $museums->map(fn($m) => $m->relationLoaded('tickets') ? $m->tickets->min('price') : $m->lowestTicketPrice())->filter(fn($p) => $p !== null)->min();
+    $minCatalogPrice = $minCatalogPrice ?? $museums->map(fn($m) => $m->relationLoaded('tickets') ? $m->tickets->min('price') : $m->lowestTicketPrice())->filter(fn($p) => $p !== null)->min();
+    $totalMuseumCount = $totalMuseumCount ?? (method_exists($museums, 'total') ? $museums->total() : $museums->count());
 @endphp
 
 <section id="kunjungan" class="w-full bg-[#F8F7F4] border-b border-neutral-200">
@@ -100,7 +112,7 @@
                 </svg>
                 <div>
                     <p class="text-sm font-medium text-[#1A1A1A]">Lokasi museum</p>
-                    <p class="text-xs text-[#5A5A5A]">{{ count($cities ?? []) }} wilayah • {{ $museums->count() }} museum terdaftar</p>
+                    <p class="text-xs text-[#5A5A5A]">{{ count($cities ?? []) }} wilayah • {{ $totalMuseumCount }} museum terdaftar</p>
                 </div>
             </div>
 
@@ -240,7 +252,7 @@
                  @resize.window="updateArrows()">
 
                 {{-- SLIDER CONTROLS --}}
-                <div class="flex items-center justify-end mb-5">
+                <div class="flex items-center justify-end mb-4">
                     <div class="flex items-center gap-2">
                         <button type="button"
                                 @click="slide(-1)"
@@ -331,11 +343,14 @@
                                     @php
                                         $isWishlisted = $museum->wishlists->contains('user_id', auth()->id());
                                     @endphp
-                                    <form action="{{ route('user.wishlist.store', $museum->id) }}" method="POST" class="absolute top-3 right-3 z-10">
+                                    <form action="{{ route('user.wishlist.store', $museum->id) }}" method="POST" data-wishlist-form class="absolute top-3 right-3 z-10">
                                         @csrf
                                         <button type="submit"
+                                                data-loading-icon-only
+                                                data-active-class="bg-white/95 border-red-200 text-red-600 shadow-xs"
+                                                data-inactive-class="bg-white/90 border-neutral-200 text-[#1A1A1A] hover:text-red-600"
                                                 title="Simpan ke Wishlist"
-                                                class="w-8 h-8 rounded-md flex items-center justify-center text-xs border transition duration-300 {{ $isWishlisted ? 'bg-[#8C3B2B] border-[#8C3B2B] text-white' : 'bg-white/90 border-neutral-200 text-[#1A1A1A] hover:text-[#8C3B2B]' }}">
+                                                class="w-8 h-8 rounded-md flex items-center justify-center text-sm border transition duration-300 cursor-pointer {{ $isWishlisted ? 'bg-white/95 border-red-200 text-red-600 shadow-xs' : 'bg-white/90 border-neutral-200 text-[#1A1A1A] hover:text-red-600' }}">
                                             {{ $isWishlisted ? '♥' : '♡' }}
                                         </button>
                                     </form>

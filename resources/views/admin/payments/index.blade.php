@@ -14,17 +14,6 @@
             <p class="text-xs text-slate-500 mt-0.5">
                 {{ auth()->user()->isSuperAdmin() ? 'Daftar riwayat pembayaran tiket untuk seluruh museum.' : 'Pantau pembayaran tiket masuk dan status penerimaan dana untuk museum Anda.' }}
             </p>
-            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                    Total: {{ $payments->count() }} Pembayaran
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                    Sukses: {{ $payments->where('payment_status', 'paid')->count() }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
-                    Total Dana: Rp {{ number_format($payments->where('payment_status','paid')->sum('amount'), 0, ',', '.') }}
-                </span>
-            </div>
         </div>
     </div>
 

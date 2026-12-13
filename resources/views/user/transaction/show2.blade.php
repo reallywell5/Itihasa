@@ -74,10 +74,11 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-8 items-start">
+    {{-- UNIFIED 1-PAGE E-TICKET CARD --}}
+    <div class="max-w-5xl mx-auto bg-white rounded-lg border border-neutral-200 shadow-[0_2px_14px_rgba(0,0,0,0.03)] overflow-hidden grid grid-cols-1 lg:grid-cols-[330px_1fr]">
 
         {{-- LEFT COLUMN: QR / USED STAMP / REVIEW --}}
-        <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-7 text-center shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+        <div class="p-6 text-center bg-[#F8F7F4]/60 border-b lg:border-b-0 lg:border-r border-neutral-200 flex flex-col justify-center">
 
             @if($isUsed)
                 <div class="w-full bg-white rounded-md border border-emerald-300 p-6 mb-5 text-center">
@@ -192,170 +193,131 @@
 
             @else
                 {{-- STATUS AKTIF: SCAN QR CODE --}}
-                <div id="qr-wrapper" class="w-60 h-60 mx-auto bg-white rounded-lg border border-neutral-200 flex items-center justify-center p-3 mb-3">
-                    {!! QrCode::size(210)->generate($transaction->invoice_code) !!}
-                </div>
-
-                {{-- PERINGATAN QR CODE SEKALI PAKAI --}}
-                <div class="mb-4 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium flex items-center justify-center gap-1.5">
-                    <span>⚠️</span>
-                    <span>Peringatan: QR Code ini hanya bisa dipakai satu kali (1x).</span>
+                <div id="qr-wrapper" class="w-48 h-48 mx-auto bg-white rounded-lg border border-neutral-200 flex items-center justify-center p-2.5 mb-3 shadow-xs">
+                    {!! QrCode::size(174)->generate($transaction->invoice_code) !!}
                 </div>
 
                 <p class="text-[10px] text-[#5A5A5A] font-semibold uppercase tracking-widest mb-1">
                     Kode Invoice Tiket
                 </p>
 
-                <h2 class="text-base sm:text-lg font-bold font-mono text-[#1A1A1A]">
-                    {{ $transaction->invoice_code }}
-                </h2>
-
-                <div class="mt-2.5 inline-flex px-3 py-1 rounded-md bg-[#F8F7F4] border border-neutral-200 text-[#8C3B2B] font-semibold text-xs">
-                    {{ $transaction->booking->museum->name }}
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <h2 class="text-sm sm:text-base font-bold font-mono text-[#1A1A1A]">
+                        {{ $transaction->invoice_code }}
+                    </h2>
+                    <button type="button"
+                            onclick="window.itihasaCopyText('{{ $transaction->invoice_code }}', this, 'Tersalin')"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-neutral-300 bg-white hover:border-[#8C3B2B] hover:text-[#8C3B2B] text-[11px] font-medium text-[#1A1A1A] transition cursor-pointer"
+                            title="Salin kode invoice">
+                        <span>Salin</span>
+                    </button>
                 </div>
 
-                @if ($transaction->booking->is_rombongan)
-                    <div class="mt-2 block">
-                        <span class="inline-flex px-2.5 py-0.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-[#1A1A1A] font-semibold text-[11px]">
-                            Rombongan · {{ $transaction->booking->jumlah_anggota }} orang
-                        </span>
-                    </div>
-                @endif
+                <p class="text-[11px] text-[#5A5A5A] mt-2.5">
+                    Berlaku 1x scan · Naikkan kecerahan layar saat di gerbang.
+                </p>
 
-                <div class="mt-6 space-y-2.5">
+                <div class="mt-4">
                     <button type="button"
                             id="btn-download-eticket"
                             onclick="downloadEticketImage()"
-                            class="w-full inline-flex items-center justify-center gap-2 bg-[#8C3B2B] hover:bg-[#732F21] text-white px-4 py-3 rounded-md transition duration-300 font-medium text-sm tracking-wide cursor-pointer shadow-sm">
+                            class="w-full inline-flex items-center justify-center gap-2 bg-[#8C3B2B] hover:bg-[#732F21] text-white px-4 py-2.5 rounded-md transition duration-300 font-medium text-xs sm:text-sm tracking-wide cursor-pointer shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/>
                         </svg>
-                        <span id="btn-download-label">Unduh Tiket Digital (Gambar)</span>
+                        <span id="btn-download-label">Unduh Tiket Digital</span>
                     </button>
-
-                    <a href="{{ route('user.ticket.download', $transaction->id) }}"
-                       class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-md border border-neutral-300 bg-[#F8F7F4] text-[#1A1A1A] hover:bg-neutral-100 transition duration-300 font-medium text-xs tracking-wide">
-                        <span>Versi Cetak / Dokumen Tiket</span>
-                    </a>
-
-                    <p class="text-[11px] text-[#5A5A5A] leading-relaxed">
-                        Simpan gambar tiket di perangkat Anda untuk pemindaian luring di pintu masuk.
-                    </p>
                 </div>
             @endif
 
         </div>
 
         {{-- RIGHT COLUMN: DETAIL KUNJUNGAN --}}
-        <div class="space-y-6">
+        <div class="p-6 sm:p-7 flex flex-col justify-between gap-5">
 
-            <div class="bg-white rounded-lg border border-neutral-200 p-6 sm:p-8">
-                <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold mb-1">Detail</p>
-                <h2 class="font-serif text-2xl font-normal text-[#1A1A1A] mb-5 pb-3 border-b border-neutral-200">
-                    Informasi Tiket &amp; Kunjungan
-                </h2>
-
-                <div class="space-y-3 text-xs sm:text-sm">
-                    <div class="flex justify-between items-center py-1.5 border-b border-neutral-100 text-[#5A5A5A]">
-                        <span>Nama Pemesan</span>
-                        <span class="font-semibold text-[#1A1A1A]">{{ $transaction->booking->user->name }}</span>
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-neutral-200">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-[0.2em] text-[#8C3B2B] font-semibold">Detail Kunjungan</p>
+                        <h2 class="font-serif text-xl sm:text-2xl font-normal text-[#1A1A1A] leading-snug mt-0.5">
+                            {{ $transaction->booking->museum->name }}
+                        </h2>
                     </div>
 
-                    <div class="flex justify-between items-center py-1.5 border-b border-neutral-100 text-[#5A5A5A]">
-                        <span>Museum Tujuan</span>
-                        <span class="font-semibold text-[#1A1A1A]">{{ $transaction->booking->museum->name }}</span>
-                    </div>
-
-                    <div class="flex justify-between items-center py-1.5 border-b border-neutral-100 text-[#5A5A5A]">
-                        <span>Tanggal Kunjungan</span>
-                        <span class="font-semibold text-[#1A1A1A]">
-                            {{ $transaction->booking->visit_date ? \Carbon\Carbon::parse($transaction->booking->visit_date)->translatedFormat('d F Y') : '-' }}
+                    @if($isUsed)
+                        <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-neutral-100 text-[#5A5A5A] border border-neutral-200">
+                            ✓ Sudah Digunakan
                         </span>
-                    </div>
-
-                    <div class="py-2 border-b border-neutral-100 space-y-2">
-                        <p class="text-[10px] uppercase tracking-wider font-semibold text-[#8C3B2B]">Rincian Varian Tiket</p>
-                        <div class="bg-[#F8F7F4] p-3.5 rounded-md border border-neutral-200 space-y-1.5 text-xs">
-                            @foreach($transaction->booking->ticket_items ?? [] as $item)
-                                <div class="flex justify-between items-center">
-                                    <span class="font-medium text-[#1A1A1A]">{{ $item['ticket_name'] ?? 'Tiket' }} x{{ $item['qty'] ?? 1 }}</span>
-                                    <span class="font-semibold text-[#1A1A1A]">
-                                        @if(($item['subtotal'] ?? 0) > 0)
-                                            Rp {{ number_format($item['subtotal'], 0, ',', '.') }}
-                                        @else
-                                            {{ $item['qty'] ?? 1 }} Tiket
-                                        @endif
-                                    </span>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    @if ($transaction->booking->is_rombongan && !empty($transaction->booking->manifest))
-                        <div class="py-2 border-b border-neutral-100 space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-[10px] uppercase tracking-wider font-semibold text-[#8C3B2B]">Manifes Peserta Rombongan</span>
-                                <span class="text-[11px] font-semibold text-[#5A5A5A]">{{ count($transaction->booking->manifest) }} orang</span>
-                            </div>
-                            <div class="bg-[#F8F7F4] p-3.5 rounded-md border border-neutral-200 max-h-44 overflow-y-auto text-xs">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                    @foreach ($transaction->booking->manifest as $index => $nama)
-                                        <div class="flex items-center gap-1.5 text-[#1A1A1A]">
-                                            <span class="text-[10px] font-semibold text-[#8C3B2B] w-4 shrink-0">{{ $index + 1 }}.</span>
-                                            <span class="truncate">{{ $nama }}</span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
+                    @elseif($isExpired)
+                        <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-rose-50 text-[#8C3B2B] border border-rose-200">
+                            ✕ Kedaluwarsa
+                        </span>
+                    @else
+                        <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            ● Siap Dipindai
+                        </span>
                     @endif
+                </div>
 
-                    <div class="flex justify-between items-center py-1.5 border-b border-neutral-100 text-[#5A5A5A]">
-                        <span>Total Pembayaran</span>
-                        <span class="font-sans font-semibold text-[#8C3B2B] text-lg">
-                            Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}
-                        </span>
+                {{-- INFO GRID 2 KOLOM --}}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="bg-[#F8F7F4] rounded-md p-2.5 border border-neutral-200/70">
+                        <p class="text-[10px] text-[#5A5A5A] uppercase tracking-wider">Pemesan</p>
+                        <p class="font-semibold text-[#1A1A1A] mt-0.5 truncate">{{ $transaction->booking->nama_penanggung_jawab ?? $transaction->booking->user->name }}</p>
                     </div>
-
-                    <div class="flex justify-between items-center py-1.5">
-                        <span class="text-[#5A5A5A]">Status Gerbang</span>
-                        @if($isUsed)
-                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-neutral-100 text-[#5A5A5A] border border-neutral-200">
-                                ✓ Sudah Digunakan
-                            </span>
-                        @elseif($isExpired)
-                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-rose-50 text-[#8C3B2B] border border-rose-200">
-                                ✕ Kedaluwarsa
-                            </span>
-                        @else
-                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                ● Siap Dipindai
-                            </span>
-                        @endif
+                    <div class="bg-[#F8F7F4] rounded-md p-2.5 border border-neutral-200/70">
+                        <p class="text-[10px] text-[#5A5A5A] uppercase tracking-wider">Tanggal</p>
+                        <p class="font-semibold text-[#1A1A1A] mt-0.5">
+                            {{ $transaction->booking->visit_date ? \Carbon\Carbon::parse($transaction->booking->visit_date)->translatedFormat('d M Y') : '-' }}
+                        </p>
+                    </div>
+                    <div class="bg-[#F8F7F4] rounded-md p-2.5 border border-neutral-200/70">
+                        <p class="text-[10px] text-[#5A5A5A] uppercase tracking-wider">Sesi</p>
+                        <p class="font-semibold text-[#1A1A1A] mt-0.5">{{ $transaction->booking->time_slot ?: 'Jam Operasional' }}</p>
+                    </div>
+                    <div class="bg-[#F8F7F4] rounded-md p-2.5 border border-neutral-200/70">
+                        <p class="text-[10px] text-[#5A5A5A] uppercase tracking-wider">Total Bayar</p>
+                        <p class="font-semibold text-[#8C3B2B] mt-0.5">Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}</p>
                     </div>
                 </div>
-            </div>
 
-            {{-- PERINGATAN KETIDAKSESUAIAN KATEGORI USIA --}}
-            <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
-                <span class="text-lg shrink-0">⚠️</span>
-                <div class="text-xs text-amber-950 leading-relaxed">
-                    <p class="font-bold text-amber-900 mb-0.5">Peringatan Kategori Usia Tiket</p>
-                    <p>
-                        Pastikan tiket yang Anda beli <strong>sudah sesuai dengan kategori usia pengunjung yang sebenarnya</strong>. Apabila saat pemeriksaan di pintu masuk ditemukan ketidaksesuaian dengan kategori usia sebenarnya, pengunjung akan dikenai <strong>denda 2x lipat</strong>.
-                    </p>
+                {{-- RINCIAN VARIAN TIKET --}}
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-semibold text-[#5A5A5A] mb-1.5">Rincian Varian Tiket</p>
+                    <div class="bg-[#F8F7F4] px-3.5 py-2.5 rounded-md border border-neutral-200 divide-y divide-neutral-200/70 text-xs">
+                        @foreach($transaction->booking->ticket_items ?? [] as $item)
+                            <div class="flex justify-between items-center py-1.5 first:pt-0 last:pb-0">
+                                <span class="font-medium text-[#1A1A1A]">{{ $item['ticket_name'] ?? 'Tiket' }} <span class="text-[#5A5A5A]">x{{ $item['qty'] ?? 1 }}</span></span>
+                                <span class="font-semibold text-[#1A1A1A]">
+                                    @if(($item['subtotal'] ?? 0) > 0)
+                                        Rp {{ number_format($item['subtotal'], 0, ',', '.') }}
+                                    @else
+                                        Gratis ({{ $item['qty'] ?? 1 }} Tiket)
+                                    @endif
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- PERINGATAN RINGKAS --}}
+                <div class="bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2.5 flex items-center gap-2.5 text-[11px] text-amber-950">
+                    <span class="shrink-0">⚠️</span>
+                    <span>
+                        Pastikan kategori usia tiket sesuai pengunjung sebenarnya (ketidaksesuaian saat verifikasi dikenai <strong>denda 2x lipat</strong>).
+                    </span>
                 </div>
             </div>
 
             {{-- ACTION BUTTONS --}}
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-neutral-100">
                 <a href="{{ route('user.profile') }}"
-                   class="py-3 rounded-md border border-neutral-300 bg-white text-[#1A1A1A] font-medium text-xs tracking-wide text-center hover:bg-[#F8F7F4] transition duration-300">
+                   class="py-2.5 rounded-md border border-neutral-300 bg-white text-[#1A1A1A] font-medium text-xs tracking-wide text-center hover:bg-[#F8F7F4] transition duration-300">
                     ← Riwayat Tiket
                 </a>
 
                 <a href="{{ route('user.home') }}"
-                   class="py-3 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-xs tracking-wide text-center transition duration-300 shadow-sm">
+                   class="py-2.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-medium text-xs tracking-wide text-center transition duration-300 shadow-sm">
                     Kembali ke Beranda
                 </a>
             </div>
@@ -370,10 +332,12 @@
 const eticketData = {{ \Illuminate\Support\Js::from([
     'museumName' => $transaction->booking->museum->name,
     'visitDate' => $transaction->booking->visit_date ? \Carbon\Carbon::parse($transaction->booking->visit_date)->translatedFormat('d F Y') : '-',
+    'sessionLabel' => $transaction->booking->time_slot ?: 'Jam Operasional',
     'invoiceCode' => $transaction->invoice_code,
     'visitorName' => $transaction->booking->nama_penanggung_jawab ?? $transaction->booking->user->name,
     'paxLabel' => ($transaction->booking->jumlah_anggota ?? 1) . ' Orang',
     'totalLabel' => 'Rp ' . number_format($transaction->total_amount, 0, ',', '.'),
+    'logoUrl' => asset('images/logo-itihasa.png'),
 ]) }};
 
 function downloadEticketImage() {
@@ -382,7 +346,11 @@ function downloadEticketImage() {
     const qrSvg = document.querySelector('#qr-wrapper svg');
 
     if (!qrSvg) {
-        window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'error', title: 'QR Tidak Ditemukan', text: 'QR Code tidak ditemukan di halaman ini.', confirmButtonColor: '#8C3B2B' });
+        } else {
+            alert('QR Code tidak ditemukan di halaman ini.');
+        }
         return;
     }
 
@@ -400,145 +368,259 @@ function downloadEticketImage() {
 
         const qrImg = new Image();
         qrImg.onload = function () {
-            const width = 800;
-            const height = 1080;
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
+            const renderTicketCanvas = (logoImg) => {
+                const width = 760;
+                const height = 1060;
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
 
-            // Background
-            ctx.fillStyle = '#FAF7F2';
-            ctx.fillRect(0, 0, width, height);
+                // Outer archival backdrop
+                ctx.fillStyle = '#EAE4D7';
+                ctx.fillRect(0, 0, width, height);
 
-            // Card container
-            const cardX = 40;
-            const cardY = 40;
-            const cardW = width - 80;
-            const cardH = height - 80;
-            ctx.fillStyle = '#FFFFFF';
-            roundRect(ctx, cardX, cardY, cardW, cardH, 32, true, false);
-            ctx.strokeStyle = '#EADBC8';
-            ctx.lineWidth = 3;
-            roundRect(ctx, cardX, cardY, cardW, cardH, 32, false, true);
+                // Ticket geometry with side perforation notches
+                const tx = 36;
+                const ty = 36;
+                const tw = width - 72;
+                const th = height - 72;
+                const notchY = ty + 590;
+                const notchR = 20;
 
-            // Header navy banner
-            ctx.fillStyle = '#102A43';
-            roundRectTop(ctx, cardX, cardY, cardW, 150, 32);
+                const traceTicketPath = () => {
+                    const r = 14;
+                    ctx.beginPath();
+                    ctx.moveTo(tx + r, ty);
+                    ctx.lineTo(tx + tw - r, ty);
+                    ctx.quadraticCurveTo(tx + tw, ty, tx + tw, ty + r);
+                    ctx.lineTo(tx + tw, notchY - notchR);
+                    ctx.arc(tx + tw, notchY, notchR, -Math.PI / 2, Math.PI / 2, true);
+                    ctx.lineTo(tx + tw, ty + th - r);
+                    ctx.quadraticCurveTo(tx + tw, ty + th, tx + tw - r, ty + th);
+                    ctx.lineTo(tx + r, ty + th);
+                    ctx.quadraticCurveTo(tx, ty + th, tx, ty + th - r);
+                    ctx.lineTo(tx, notchY + notchR);
+                    ctx.arc(tx, notchY, notchR, Math.PI / 2, -Math.PI / 2, true);
+                    ctx.lineTo(tx, ty + r);
+                    ctx.quadraticCurveTo(tx, ty, tx + r, ty);
+                    ctx.closePath();
+                };
 
-            ctx.fillStyle = '#D4AF37';
-            ctx.font = 'bold 18px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('E-TIKET RESMI ITIHASA', width / 2, cardY + 52);
+                // Drop shadow + warm parchment ticket paper (#FCF9F2)
+                ctx.save();
+                ctx.shadowColor = 'rgba(20, 19, 18, 0.14)';
+                ctx.shadowBlur = 24;
+                ctx.shadowOffsetY = 8;
+                ctx.fillStyle = '#FCF9F2';
+                traceTicketPath();
+                ctx.fill();
+                ctx.restore();
 
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 30px sans-serif';
-            ctx.fillText(eticketData.museumName, width / 2, cardY + 100);
+                ctx.strokeStyle = '#D6CEBE';
+                ctx.lineWidth = 1.5;
+                traceTicketPath();
+                ctx.stroke();
 
-            ctx.fillStyle = '#CBD5E1';
-            ctx.font = '16px sans-serif';
-            ctx.fillText('Tanggal Kunjungan: ' + eticketData.visitDate, width / 2, cardY + 130);
+                // Classic Double Archival Border inside ticket
+                ctx.strokeStyle = '#C59B27';
+                ctx.lineWidth = 1.5;
+                roundRect(ctx, tx + 16, ty + 16, tw - 32, th - 32, 8, false, true);
+                ctx.strokeStyle = 'rgba(140, 59, 43, 0.25)';
+                ctx.lineWidth = 1;
+                roundRect(ctx, tx + 22, ty + 22, tw - 44, th - 44, 6, false, true);
 
-            // QR Code Frame
-            const qrSize = 310;
-            const qrX = (width - qrSize) / 2;
-            const qrY = cardY + 185;
-            ctx.fillStyle = '#F9F7F2';
-            roundRect(ctx, qrX - 24, qrY - 24, qrSize + 48, qrSize + 48, 24, true, false);
-            ctx.strokeStyle = '#EADBC8';
-            ctx.lineWidth = 2;
-            roundRect(ctx, qrX - 24, qrY - 24, qrSize + 48, qrSize + 48, 24, false, true);
-            ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+                // Top Terracotta & Obsidian Ticket Header Band
+                ctx.fillStyle = '#141312';
+                roundRectTop(ctx, tx + 22, ty + 22, tw - 44, 118, 6);
+                ctx.fillStyle = '#8C3B2B';
+                ctx.fillRect(tx + 22, ty + 136, tw - 44, 4);
 
-            URL.revokeObjectURL(svgUrl);
+                const padX = tx + 50;
+                const rightX = tx + tw - 50;
 
-            // Invoice code
-            ctx.fillStyle = '#64748B';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.fillText('KODE INVOICE TIKET', width / 2, qrY + qrSize + 58);
+                // Logo + ITIHASA Heritage Emblem
+                if (logoImg) {
+                    ctx.fillStyle = '#FFFFFF';
+                    roundRect(ctx, padX, ty + 48, 60, 60, 8, true, false);
+                    ctx.drawImage(logoImg, padX + 4, ty + 52, 52, 52);
+                }
 
-            ctx.fillStyle = '#102A43';
-            ctx.font = 'bold 28px monospace';
-            ctx.fillText(eticketData.invoiceCode, width / 2, qrY + qrSize + 92);
+                const brandX = logoImg ? padX + 76 : padX;
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#C59B27';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('KARTU TANDA MASUK RESMI', brandX, ty + 66);
 
-            // One-time QR Warning Box (Kuning)
-            const warn1Y = qrY + qrSize + 115;
-            ctx.fillStyle = '#FFFBEB';
-            roundRect(ctx, cardX + 48, warn1Y, cardW - 96, 48, 12, true, false);
-            ctx.strokeStyle = '#FCD34D';
-            ctx.lineWidth = 1.5;
-            roundRect(ctx, cardX + 48, warn1Y, cardW - 96, 48, 12, false, true);
-            ctx.fillStyle = '#92400E';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('PERINGATAN: QR Code hanya dapat digunakan 1 kali (1x).', width / 2, warn1Y + 30);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 28px Georgia, serif';
+                ctx.fillText('ITIHASA', brandX, ty + 98);
 
-            // Visitor & Ticket Details
-            const infoY = warn1Y + 75;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#64748B';
-            ctx.font = '16px sans-serif';
-            ctx.fillText('Pemesan / Perwakilan', cardX + 52, infoY);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#102A43';
-            ctx.font = 'bold 17px sans-serif';
-            ctx.fillText(eticketData.visitorName, cardX + cardW - 52, infoY);
+                ctx.fillStyle = '#D6CEBE';
+                ctx.font = '12px sans-serif';
+                ctx.fillText('Museum & Warisan Budaya Nusantara', brandX, ty + 118);
 
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#64748B';
-            ctx.font = '16px sans-serif';
-            ctx.fillText('Jumlah Pengunjung', cardX + 52, infoY + 36);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#102A43';
-            ctx.font = 'bold 17px sans-serif';
-            ctx.fillText(eticketData.paxLabel, cardX + cardW - 52, infoY + 36);
+                // Right-aligned Admit Stamp
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#C59B27';
+                ctx.font = 'bold 12px monospace';
+                ctx.fillText('ADMIT • ' + eticketData.paxLabel.toUpperCase(), rightX, ty + 78);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 13px monospace';
+                ctx.fillText(eticketData.invoiceCode, rightX, ty + 100);
 
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#64748B';
-            ctx.font = '16px sans-serif';
-            ctx.fillText('Total Pembayaran', cardX + 52, infoY + 72);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#B88A44';
-            ctx.font = 'bold 18px sans-serif';
-            ctx.fillText(eticketData.totalLabel, cardX + cardW - 52, infoY + 72);
+                // Museum Destination Title
+                let curY = ty + 196;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#8C3B2B';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('DESTINASI KUNJUNGAN', width / 2, curY);
 
-            // Age Category 2x Fine Warning Box
-            const warn2Y = infoY + 102;
-            ctx.fillStyle = '#FFFBEB';
-            roundRect(ctx, cardX + 48, warn2Y, cardW - 96, 86, 14, true, false);
-            ctx.strokeStyle = '#FCD34D';
-            ctx.lineWidth = 1.5;
-            roundRect(ctx, cardX + 48, warn2Y, cardW - 96, 86, 14, false, true);
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#92400E';
-            ctx.font = 'bold 15px sans-serif';
-            ctx.fillText('PERINGATAN KATEGORI USIA TIKET', width / 2, warn2Y + 28);
-            ctx.font = '14px sans-serif';
-            ctx.fillText('Pastikan tiket sesuai kategori usia pengunjung yang sebenarnya.', width / 2, warn2Y + 52);
-            ctx.font = 'bold 14px sans-serif';
-            ctx.fillText('Ketidaksesuaian saat pemeriksaan dikenai DENDA 2X LIPAT.', width / 2, warn2Y + 72);
+                curY += 38;
+                ctx.fillStyle = '#141312';
+                ctx.font = 'bold 31px Georgia, serif';
+                ctx.fillText(eticketData.museumName, width / 2, curY);
 
-            // Trigger instant PNG download
-            canvas.toBlob(function (blob) {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'Tiket-' + eticketData.invoiceCode + '.png';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                // Ornamental gold divider
+                curY += 24;
+                ctx.strokeStyle = '#C59B27';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(width / 2 - 70, curY);
+                ctx.lineTo(width / 2 + 70, curY);
+                ctx.stroke();
 
-                if (btn) btn.disabled = false;
-                if (label) label.innerText = 'Unduh Tiket Digital (Gambar)';
-            }, 'image/png');
+                // Ticket Metadata Rows (Classic Ledger Style)
+                const drawField = (x, y, labelText, valueText, align = 'left', valColor = '#141312') => {
+                    ctx.textAlign = align;
+                    ctx.fillStyle = '#7A7265';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.fillText(labelText.toUpperCase(), x, y);
+
+                    ctx.fillStyle = valColor;
+                    ctx.font = 'bold 19px Georgia, serif';
+                    ctx.fillText(valueText, x, y + 26);
+                };
+
+                curY += 46;
+                drawField(padX, curY, 'Nama Pemegang Tiket', eticketData.visitorName, 'left');
+                drawField(rightX, curY, 'Tanggal Kunjungan', eticketData.visitDate, 'right');
+
+                curY += 76;
+                ctx.strokeStyle = '#E6DEC8';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padX, curY - 18);
+                ctx.lineTo(rightX, curY - 18);
+                ctx.stroke();
+
+                drawField(padX, curY, 'Sesi Kedatangan', eticketData.sessionLabel, 'left');
+                drawField(rightX, curY, 'Jumlah Pengunjung', eticketData.paxLabel, 'right');
+
+                curY += 76;
+                ctx.strokeStyle = '#E6DEC8';
+                ctx.beginPath();
+                ctx.moveTo(padX, curY - 18);
+                ctx.lineTo(rightX, curY - 18);
+                ctx.stroke();
+
+                drawField(padX, curY, 'Tarif / Pembayaran', eticketData.totalLabel, 'left', '#8C3B2B');
+                drawField(rightX, curY, 'Status Tiket', 'TERKONFIRMASI • LUNAS', 'right', '#15803D');
+
+                // Ticket Age Category Note
+                curY += 66;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#7A7265';
+                ctx.font = 'italic 12px Georgia, serif';
+                ctx.fillText('Kategori usia tiket wajib sesuai pengunjung sebenarnya (ketidaksesuaian dikenai denda 2x).', width / 2, curY);
+
+                // Perforated Tear-Off Line
+                ctx.save();
+                ctx.strokeStyle = '#B8AF9E';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 7]);
+                ctx.beginPath();
+                ctx.moveTo(tx + 28, notchY);
+                ctx.lineTo(tx + tw - 28, notchY);
+                ctx.stroke();
+                ctx.restore();
+
+                // Bottom Gate Stub (QR Code Area)
+                const stubTop = notchY + 34;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#8C3B2B';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('POTONGAN GERBANG MASUK  •  BERLAKU 1X PINDAI', width / 2, stubTop);
+
+                const qrSize = 215;
+                const qrX = (width - qrSize) / 2;
+                const qrY = stubTop + 22;
+
+                // White QR pad with gold corner accents
+                ctx.fillStyle = '#FFFFFF';
+                roundRect(ctx, qrX - 14, qrY - 14, qrSize + 28, qrSize + 28, 8, true, false);
+                ctx.strokeStyle = '#C59B27';
+                ctx.lineWidth = 1.5;
+                roundRect(ctx, qrX - 14, qrY - 14, qrSize + 28, qrSize + 28, 8, false, true);
+                ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+                URL.revokeObjectURL(svgUrl);
+
+                // Serial / Invoice Stamp below QR
+                const serialY = qrY + qrSize + 44;
+                ctx.fillStyle = '#141312';
+                ctx.font = 'bold 20px monospace';
+                ctx.fillText(eticketData.invoiceCode, width / 2, serialY);
+
+                ctx.fillStyle = '#7A7265';
+                ctx.font = '11px sans-serif';
+                ctx.fillText('Tunjukkan tiket ini kepada petugas loket saat memasuki area museum', width / 2, serialY + 24);
+
+                // Trigger instant PNG download
+                canvas.toBlob(function (blob) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'Tiket-' + eticketData.invoiceCode + '.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                    if (btn) btn.disabled = false;
+                    if (label) label.innerText = 'Unduh Tiket Digital';
+                }, 'image/png');
+            };
+
+            if (eticketData.logoUrl) {
+                const logoImg = new Image();
+                logoImg.crossOrigin = 'anonymous';
+                logoImg.onload = () => renderTicketCanvas(logoImg);
+                logoImg.onerror = () => renderTicketCanvas(null);
+                logoImg.src = eticketData.logoUrl;
+            } else {
+                renderTicketCanvas(null);
+            }
         };
         qrImg.onerror = function () {
             URL.revokeObjectURL(svgUrl);
-            window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+            if (btn) btn.disabled = false;
+            if (label) label.innerText = 'Unduh Tiket Digital (Gambar)';
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Gagal Mengunduh', text: 'Gagal menyiapkan gambar tiket. Silakan coba lagi atau simpan tangkapan layar QR Code.', confirmButtonColor: '#8C3B2B' });
+            } else {
+                alert('Gagal menyiapkan gambar tiket. Silakan coba lagi.');
+            }
         };
         qrImg.src = svgUrl;
     } catch (e) {
-        window.location.href = "{{ route('user.ticket.download', $transaction->id) }}";
+        if (btn) btn.disabled = false;
+        if (label) label.innerText = 'Unduh Tiket Digital (Gambar)';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'error', title: 'Gagal Mengunduh', text: 'Terjadi kesalahan saat menyiapkan gambar tiket.', confirmButtonColor: '#8C3B2B' });
+        } else {
+            alert('Terjadi kesalahan saat menyiapkan gambar tiket.');
+        }
     }
 }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Museum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -172,11 +173,21 @@ class MuseumWebController extends Controller
             abort(403, 'Hanya Super Admin yang dapat menghapus museum.');
         }
 
+        $museumName = $museum->name;
+        $museumId = $museum->id;
+
         if ($museum->image && Storage::disk('public')->exists($museum->image)) {
             Storage::disk('public')->delete($museum->image);
         }
 
         $museum->delete();
+
+        AuditLog::record(
+            'museum.deleted',
+            "Menghapus museum {$museumName} (ID #{$museumId}).",
+            'Museum',
+            $museumId
+        );
 
         return redirect()
             ->route('museums.index')
@@ -196,6 +207,7 @@ class MuseumWebController extends Controller
             'status' => 'required|in:active,renovation,inactive',
         ]);
 
+        $oldStatus = $museum->status ?? 'active';
         $museum->update(['status' => $validated['status']]);
 
         $statusLabels = [
@@ -205,6 +217,14 @@ class MuseumWebController extends Controller
         ];
 
         $label = $statusLabels[$validated['status']] ?? $validated['status'];
+
+        AuditLog::record(
+            'museum.status_updated',
+            "Mengubah status museum {$museum->name} dari {$oldStatus} menjadi {$validated['status']}.",
+            'Museum',
+            $museum->id,
+            ['from' => $oldStatus, 'to' => $validated['status']]
+        );
 
         return back()->with('success', "Status operasional museum {$museum->name} berhasil diubah menjadi: {$label}.");
     }
@@ -216,6 +236,8 @@ class MuseumWebController extends Controller
             'category' => 'required|in:museum,seni,budaya,alam,religius',
             'status' => 'nullable|in:active,renovation,inactive',
             'address' => 'required|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'description' => 'required|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'opening_time' => 'nullable',

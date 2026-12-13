@@ -3,7 +3,7 @@
 @section('title', 'Validasi Tiket Manual')
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-4 sm:space-y-5">
+<div class="space-y-4 sm:space-y-5">
 
     {{-- HEADER --}}
     <div class="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm">
@@ -25,6 +25,13 @@
     @if(session('error'))
         <div class="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold">
             ✕ {{ session('error') }}
+        </div>
+    @endif
+
+    @if(!empty($crossMuseumError))
+        <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <span>⚠️</span>
+            <span>{{ $crossMuseumError }}</span>
         </div>
     @endif
 
@@ -119,11 +126,10 @@
                 </div>
             </div>
 
-            {{-- VALIDATE BUTTON & FORM (FITUR A & E) --}}
+            {{-- VALIDATE BUTTON & FORM (FITUR A) --}}
             @if(!$transaction->isFullyUsed())
                 <form action="{{ route('petugas.qrcodes.validate') }}" method="POST" class="pt-2 space-y-4"
                       x-data="{
-                          selectedTag: '{{ $transaction->gate_incident_tag ?? '' }}',
                           allChecked: true,
                           toggleAll(members) {
                               const checkboxes = document.querySelectorAll('.manifest-cb');
@@ -164,25 +170,6 @@
                             </div>
                         </div>
                     @endif
-
-                    {{-- FITUR E: TAG INSIDEN & CATATAN GATE --}}
-                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-slate-700">
-                            Catatan Gate & Label Khusus (Opsional)
-                        </label>
-                        <div class="flex flex-wrap gap-1.5">
-                            @foreach(['VIP', 'Kursi Roda / Difabel', 'Barang Tertinggal', 'Kompensasi Tiket', 'Kendala Gate'] as $tag)
-                                <button type="button" @click="selectedTag = (selectedTag === '{{ $tag }}' ? '' : '{{ $tag }}')"
-                                        :class="selectedTag === '{{ $tag }}' ? 'bg-blue-600 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
-                                        class="px-2.5 py-1 rounded-lg text-[10px] font-semibold transition">
-                                    {{ $tag }}
-                                </button>
-                            @endforeach
-                        </div>
-                        <input type="hidden" name="gate_incident_tag" :value="selectedTag">
-                        <textarea name="gate_notes" rows="2" placeholder="Catatan singkat gate..."
-                                  class="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-600">{{ $transaction->gate_notes }}</textarea>
-                    </div>
 
                     <button type="submit"
                             class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center justify-center gap-2">

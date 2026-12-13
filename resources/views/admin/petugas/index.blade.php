@@ -6,19 +6,19 @@
 <div class="max-w-7xl mx-auto space-y-5">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-blue-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-slate-800">
                 Daftar Petugas Gate & Loket
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5">
-                Kelola akun petugas lapangan yang bertugas memindai dan memvalidasi tiket masuk di <strong>{{ Auth::user()?->museum?->name ?? 'museum Anda' }}</strong>.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola akun petugas lapangan untuk pemindaian dan validasi tiket museum.
             </p>
         </div>
 
         <a href="{{ route('admin.petugas.create') }}"
-           class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow hover:bg-blue-700 transition shrink-0">
-            <span>+ Tambah Petugas Baru</span>
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-semibold shadow-xs hover:bg-[#172554] transition shrink-0">
+            <span>+ Tambah Petugas</span>
         </a>
     </div>
 
@@ -29,43 +29,13 @@
         </div>
     @endif
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Petugas</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalPetugas ?? (method_exists($petugas, 'total') ? $petugas->total() : count($petugas)) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Akun staf aktif</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-blue-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-blue-600 uppercase">Penugasan</p>
-            <h2 class="text-sm font-bold text-slate-800 mt-1 line-clamp-1">
-                {{ Auth::user()?->museum?->name ?? 'Museum' }}
-            </h2>
-            <p class="text-[10px] text-blue-500 mt-0.5">Otoritas lokal museum</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Akses Sistem</p>
-            <h2 class="text-sm font-bold text-emerald-700 mt-1">
-                Scanner QR & Validasi Manual
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Gate masuk pengunjung</p>
-        </div>
-    </div>
-
     {{-- TABLE CONTAINER --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
                     Daftar Petugas Terdaftar
                 </h2>
-                <p class="text-[11px] text-slate-400">
-                    Petugas hanya dapat memindai tiket milik museum ini.
-                </p>
             </div>
 
             <form method="GET" action="{{ route('admin.petugas.index') }}" class="flex items-center gap-2 max-w-xs w-full">
@@ -74,10 +44,10 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari nama atau email..."
-                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
                 >
                 <button type="submit"
-                        class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition shrink-0">
+                        class="px-3.5 py-1.5 rounded-lg bg-[#1e3a8a] text-white text-xs font-bold hover:bg-[#172554] transition shrink-0">
                     Cari
                 </button>
             </form>

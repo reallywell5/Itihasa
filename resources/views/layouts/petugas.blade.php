@@ -65,7 +65,7 @@
         <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
             <img src="{{ asset('images/logo-itihasa.png') }}"
                  alt="Itihasa Logo"
-                 class="w-9 h-9 object-contain">
+                 class="w-11 h-11 rounded-md object-contain">
             <div>
                 <h1 class="text-base font-bold text-slate-800 leading-none">Itihasa</h1>
                 <p class="text-[9px] uppercase tracking-widest text-emerald-600 font-bold mt-1">
@@ -155,7 +155,7 @@
     {{-- ======================================================= --}}
     <aside class="hidden md:flex lg:hidden w-16 bg-white border-r border-slate-100 flex-col items-center py-4 shrink-0 sticky top-0 h-screen z-30 shadow-sm">
         <a href="{{ route('petugas.dashboard') }}" class="mb-4">
-            <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-8 h-8 object-contain">
+            <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-10 h-10 rounded-md object-contain">
         </a>
 
         <div class="flex-1 space-y-2 flex flex-col items-center">
@@ -231,7 +231,7 @@
                 {{-- DRAWER HEADER --}}
                 <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
-                        <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-8 h-8 object-contain">
+                        <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-10 h-10 rounded-md object-contain">
                         <div>
                             <h2 class="text-sm font-bold text-slate-800">Itihasa</h2>
                         </div>
@@ -341,10 +341,8 @@
                 </div>
             </div>
 
-            {{-- HEADER ACTIONS (NOTIFICATIONS + PROFILE) --}}
+            {{-- HEADER ACTIONS (PROFILE) --}}
             <div class="flex items-center gap-2 sm:gap-3">
-                @include('components.notification-bell')
-
                 {{-- PROFILE DROPDOWN --}}
                 <div class="relative" x-data="{ profileMenuOpen: false }" @click.outside="profileMenuOpen = false">
                 <button type="button"

@@ -38,17 +38,6 @@
             <p class="text-xs text-slate-500 mt-0.5">
                 {{ auth()->user()->isSuperAdmin() ? 'Daftar transaksi pembelian tiket di semua museum.' : 'Pantau riwayat pemesanan tiket pengunjung, status pembayaran, dan invoice transaksi untuk museum Anda.' }}
             </p>
-            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                    Total Transaksi: {{ method_exists($transactions, 'total') ? $transactions->total() : $transactions->count() }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                    Lunas: {{ $totalPaidTransactions }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
-                    Total Nilai: Rp {{ number_format($totalRevenue, 0, ',', '.') }}
-                </span>
-            </div>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
@@ -107,11 +96,6 @@
                                 <p class="text-[10px] text-slate-400">
                                     {{ $transaction->booking->museum->name ?? '-' }}
                                 </p>
-                                @if($transaction->gate_incident_tag || $transaction->gate_notes)
-                                    <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">
-                                        <span>{{ $transaction->gate_incident_tag ?? 'Catatan Gate' }}</span>
-                                    </div>
-                                @endif
                                 @if(($transaction->booking->is_rombongan ?? false) && ($transaction->scanned_pax > 0))
                                     <div class="mt-1 text-[10px] font-semibold text-emerald-700">
                                         {{ $transaction->scanned_pax }} / {{ $transaction->booking->jumlah_anggota }} Orang Masuk

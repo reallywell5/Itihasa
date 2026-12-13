@@ -42,7 +42,7 @@ class ReviewWebController extends Controller
         if ($isSuperAdmin) {
             $totalMuseumsWithReviews = Review::distinct('museum_id')->count('museum_id');
 
-            return view('admin.reviews.superadmin', compact(
+            return view('admin.reviews.index', compact(
                 'reviews',
                 'filter',
                 'totalCount',
@@ -54,7 +54,7 @@ class ReviewWebController extends Controller
             ));
         }
 
-        return view('admin.reviews.admin', compact(
+        return view('admin.reviews.index', compact(
             'reviews',
             'filter',
             'totalCount',

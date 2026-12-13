@@ -17,6 +17,8 @@ class Museum extends Model
         'category',
         'status', // active, renovation, inactive
         'address',
+        'latitude',
+        'longitude',
         'description',
         'image',
         'opening_time',
@@ -30,7 +32,32 @@ class Museum extends Model
         'facilities' => 'array',
         'operational_hours' => 'array',
         'time_slots' => 'array',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
+
+    /**
+     * Hitung jarak (km) ke museum lain menggunakan rumus Haversine.
+     * Mengembalikan null jika salah satu museum belum memiliki koordinat.
+     */
+    public function distanceTo(self $other): ?float
+    {
+        if ($this->latitude === null || $this->longitude === null || $other->latitude === null || $other->longitude === null) {
+            return null;
+        }
+
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($other->latitude - $this->latitude);
+        $dLon = deg2rad($other->longitude - $this->longitude);
+
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($this->latitude)) * cos(deg2rad($other->latitude))
+            * sin($dLon / 2) * sin($dLon / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return round($earthRadiusKm * $c, 1);
+    }
 
     public function isActive(): bool
     {

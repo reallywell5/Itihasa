@@ -14,29 +14,11 @@
             <p class="text-xs text-slate-500 mt-0.5">
                 {{ auth()->user()->isSuperAdmin() ? 'Daftar seluruh museum yang terdaftar di aplikasi Itihasa.' : 'Kelola informasi profil, fasilitas, jam buka, dan galeri museum Anda.' }}
             </p>
-            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                    Total: {{ $totalMuseums ?? (method_exists($museums, 'total') ? $museums->total() : $museums->count()) }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                    Aktif: {{ $totalActive ?? 0 }}
-                </span>
-                @if(($totalRenovation ?? 0) > 0)
-                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-semibold text-[11px]">
-                        Renovasi: {{ $totalRenovation }}
-                    </span>
-                @endif
-                @if(($totalInactive ?? 0) > 0)
-                    <span class="px-2 py-0.5 rounded-md bg-red-50 text-red-700 font-semibold text-[11px]">
-                        Nonaktif: {{ $totalInactive }}
-                    </span>
-                @endif
-            </div>
         </div>
 
         @if(auth()->user()->isSuperAdmin())
             <a href="{{ route('museums.create') }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition shrink-0">
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold shadow-xs transition shrink-0">
                 <span>+ Tambah Museum</span>
             </a>
         @endif
@@ -50,7 +32,7 @@
     @endif
 
     {{-- SEARCH & FILTER BAR --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <form method="GET" action="{{ route('museums.index') }}" class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
@@ -61,11 +43,11 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari nama museum, alamat, atau kota..."
-                    class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition"
+                    class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9] focus:bg-white transition"
                 >
             </div>
 
-            <select name="category" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <select name="category" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                 <option value="">Semua Kategori</option>
                 <option value="museum" {{ request('category') == 'museum' ? 'selected' : '' }}>Museum</option>
                 <option value="seni" {{ request('category') == 'seni' ? 'selected' : '' }}>Seni</option>
@@ -74,7 +56,7 @@
                 <option value="religius" {{ request('category') == 'religius' ? 'selected' : '' }}>Religius</option>
             </select>
 
-            <select name="status" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <select name="status" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                 <option value="">Semua Status</option>
                 <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Aktif Buka</option>
                 <option value="renovation" {{ request('status') == 'renovation' ? 'selected' : '' }}>Renovasi / Tutup</option>
@@ -82,7 +64,7 @@
             </select>
 
             <button type="submit"
-                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+                    class="px-4 py-2 bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold rounded-xl transition shadow-xs">
                 Filter
             </button>
 

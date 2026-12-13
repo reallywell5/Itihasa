@@ -1,0 +1,6 @@
+@extends('errors.layout')
+
+@section('code', '429')
+@section('eyebrow', 'Batas Permintaan')
+@section('title', 'Terlalu Banyak Permintaan')
+@section('message', 'Anda melakukan terlalu banyak permintaan dalam waktu singkat. Mohon tunggu beberapa saat sebelum mencoba kembali.')

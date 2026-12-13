@@ -264,6 +264,13 @@ class BookingController extends Controller
             ], 404);
         }
 
+        if ($promo->isExpired()) {
+            return response()->json([
+                'valid' => false,
+                'message' => "Kupon promo \"{$code}\" sudah kedaluwarsa dan tidak dapat digunakan.",
+            ], 422);
+        }
+
         if (! $promo->isValid($visitDate)) {
             return response()->json([
                 'valid' => false,

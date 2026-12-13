@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 
 class Promo extends Model
 {
-    use HasFactory;
+    use HasFactory, Prunable;
 
     protected $table = 'promos';
 
@@ -57,11 +59,39 @@ class Promo extends Model
     }
 
     /**
+     * Query promo yang sudah kedaluwarsa lebih dari 1 bulan untuk auto-prune.
+     */
+    public function prunable(): Builder
+    {
+        return static::whereDate('end_date', '<', now()->subMonth()->toDateString());
+    }
+
+    /**
+     * Hapus promo yang sudah melewati 1 bulan sejak tanggal kedaluwarsa.
+     */
+    public static function purgeExpiredOverOneMonth(): int
+    {
+        return static::whereDate('end_date', '<', now()->subMonth()->toDateString())->delete();
+    }
+
+    /**
+     * Cek apakah promo sudah melewati tanggal berakhir.
+     */
+    public function isExpired(): bool
+    {
+        if (! $this->end_date) {
+            return false;
+        }
+
+        return now()->greaterThan(Carbon::parse($this->end_date)->endOfDay());
+    }
+
+    /**
      * Check if promo is currently valid.
      */
     public function isValid(?string $date = null): bool
     {
-        if (! $this->is_active) {
+        if (! $this->is_active || $this->isExpired()) {
             return false;
         }
 

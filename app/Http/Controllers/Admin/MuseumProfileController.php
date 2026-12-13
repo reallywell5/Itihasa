@@ -43,6 +43,8 @@ class MuseumProfileController extends Controller
             'name' => 'required|string|max:255',
             'category' => 'required|in:museum,seni,budaya,alam,religius',
             'address' => 'required|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'description' => 'required|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
             'opening_time' => 'nullable|date_format:H:i',

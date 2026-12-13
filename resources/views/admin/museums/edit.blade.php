@@ -95,6 +95,32 @@
                               class="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm">{{ old('address', $museum->address) }}</textarea>
                 </div>
 
+                {{-- KOORDINAT --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-700 mb-2">
+                            Latitude (Opsional)
+                        </label>
+                        <input type="number"
+                               step="any"
+                               name="latitude"
+                               value="{{ old('latitude', $museum->latitude) }}"
+                               placeholder="Contoh: -6.9211000"
+                               class="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-700 mb-2">
+                            Longitude (Opsional)
+                        </label>
+                        <input type="number"
+                               step="any"
+                               name="longitude"
+                               value="{{ old('longitude', $museum->longitude) }}"
+                               placeholder="Contoh: 107.6096000"
+                               class="w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm">
+                    </div>
+                </div>
+
                 {{-- DESCRIPTION --}}
                 <div>
                     <label class="block text-sm font-semibold text-zinc-700 mb-2">

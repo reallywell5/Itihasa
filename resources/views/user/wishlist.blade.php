@@ -21,14 +21,14 @@
         </div>
 
         <div class="px-4 py-2 rounded-sm bg-[#F8F7F4] border border-neutral-200 text-[#1A1A1A] text-xs font-semibold self-start sm:self-auto">
-            {{ $wishlists->count() }} Museum Tersimpan
+            {{ method_exists($wishlists, 'total') ? $wishlists->total() : $wishlists->count() }} Museum Tersimpan
         </div>
     </div>
 
     {{-- LIST GRID --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
         @forelse($wishlists as $wishlist)
-            <article class="group bg-white rounded-sm overflow-hidden border border-neutral-200 hover:border-[#B8860B] transition duration-300 flex flex-col justify-between">
+            <article class="group bg-white rounded-lg overflow-hidden border border-neutral-200 hover:border-[#8C3B2B] transition duration-300 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
                 {{-- IMAGE --}}
                 <div>
                     <div class="relative aspect-[4/3] overflow-hidden bg-neutral-100">
@@ -42,8 +42,9 @@
                                 class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
                         </a>
 
-                        <span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-sm bg-[#121212]/90 text-[#C59B27] text-[10px] font-semibold uppercase tracking-wider">
-                            ♥ Tersimpan
+                        <span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-sm bg-[#121212]/90 text-white text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1">
+                            <span class="text-red-500 text-xs leading-none">♥</span>
+                            <span>Tersimpan</span>
                         </span>
                     </div>
 
@@ -65,7 +66,7 @@
 
                 <div class="px-6 pb-6 pt-4 border-t border-neutral-200 flex items-center gap-2.5">
                     <a href="{{ route('museum.detail', $wishlist->museum->id) }}"
-                       class="flex-1 py-2.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-center text-xs font-semibold uppercase tracking-wider transition duration-300">
+                       class="flex-1 py-2.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white text-center text-xs font-semibold uppercase tracking-wider transition duration-300">
                         Lihat Detail
                     </a>
 
@@ -73,7 +74,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit"
-                                class="px-4 py-2.5 rounded-sm border border-neutral-300 text-[#8C3B2B] text-xs font-semibold hover:bg-[#F8F7F4] hover:border-[#8C3B2B] transition duration-300">
+                                class="px-4 py-2.5 rounded-md border border-neutral-300 text-[#8C3B2B] text-xs font-semibold hover:bg-[#F8F7F4] hover:border-[#8C3B2B] transition duration-300 cursor-pointer">
                             Hapus
                         </button>
                     </form>
@@ -102,6 +103,12 @@
             </div>
         @endforelse
     </div>
+
+    @if(method_exists($wishlists, 'hasPages') && $wishlists->hasPages())
+        <div class="mt-8 pt-6 border-t border-neutral-200">
+            {{ $wishlists->links() }}
+        </div>
+    @endif
 
 </section>
 

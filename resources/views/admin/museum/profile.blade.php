@@ -19,13 +19,13 @@
 }">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-slate-800">
-                Profil, Fasilitas & Jam Operasional
+                Profil & Operasional Museum
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Kelola informasi publik museum, foto profil/banner, daftar fasilitas penunjang wisata, dan jam buka-tutup mingguan secara mandiri.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola informasi publik, fasilitas, dan jadwal operasional harian museum.
             </p>
         </div>
 
@@ -64,17 +64,17 @@
     {{-- TAB SWITCHER --}}
     <div class="flex border-b border-slate-200 gap-6">
         <button type="button" @click="activeTab = 'info'"
-                :class="activeTab === 'info' ? 'border-blue-600 text-blue-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                :class="activeTab === 'info' ? 'border-[#1e3a8a] text-[#1e3a8a] font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 class="py-3 border-b-2 text-xs font-semibold transition flex items-center gap-2">
             <span>Informasi & Deskripsi</span>
         </button>
         <button type="button" @click="activeTab = 'facilities'"
-                :class="activeTab === 'facilities' ? 'border-blue-600 text-blue-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                :class="activeTab === 'facilities' ? 'border-[#1e3a8a] text-[#1e3a8a] font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 class="py-3 border-b-2 text-xs font-semibold transition flex items-center gap-2">
             <span>Fasilitas Penunjang</span>
         </button>
         <button type="button" @click="activeTab = 'schedule'"
-                :class="activeTab === 'schedule' ? 'border-blue-600 text-blue-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                :class="activeTab === 'schedule' ? 'border-[#1e3a8a] text-[#1e3a8a] font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'"
                 class="py-3 border-b-2 text-xs font-semibold transition flex items-center gap-2">
             <span>Jadwal Operasional Harian</span>
         </button>
@@ -119,6 +119,26 @@
                 </label>
                 <textarea name="address" rows="2" required
                           class="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">{{ old('address', $museum->address) }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Latitude (Opsional — untuk jarak rute terdekat)
+                    </label>
+                    <input type="number" step="any" name="latitude" value="{{ old('latitude', $museum->latitude) }}"
+                           placeholder="Contoh: -6.9211000"
+                           class="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Longitude (Opsional)
+                    </label>
+                    <input type="number" step="any" name="longitude" value="{{ old('longitude', $museum->longitude) }}"
+                           placeholder="Contoh: 107.6096000"
+                           class="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">
+                </div>
             </div>
 
             <div>
@@ -348,7 +368,7 @@
         {{-- SUBMIT BUTTON --}}
         <div class="pt-4 flex justify-end">
             <button type="submit"
-                    class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-2">
+                    class="px-6 py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-bold transition shadow-xs flex items-center gap-2">
                 <span>Simpan Perubahan Museum</span>
             </button>
         </div>

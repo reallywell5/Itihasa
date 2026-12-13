@@ -6,29 +6,21 @@
 <div class="space-y-6">
 
     {{-- HEADER PAGE --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
-                    Operasional Gate & Kesiapan Tempat
-                </span>
-                @if(! $isSuperAdmin && $museum)
-                    <span class="text-xs text-slate-400 font-semibold">• {{ $museum->name }}</span>
-                @endif
-            </div>
-            <h1 class="text-xl font-bold text-slate-800 mt-1">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
                 Jadwal Kedatangan Pengunjung
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Pantau kedatangan rombongan dan perorangan per sesi waktu untuk mempersiapkan pemandu, alur gerbang tiket, dan kapasitas galeri.
-            </p>
+            @if(! $isSuperAdmin && $museum)
+                <p class="text-xs text-slate-500 mt-0.5">{{ $museum->name }}</p>
+            @endif
         </div>
 
         {{-- ACTION BUTTONS --}}
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.schedules.print', ['date' => $selectedDate ?? date('Y-m-d')]) }}"
                target="_blank"
-               class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+               class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
@@ -37,71 +29,20 @@
         </div>
     </div>
 
-    {{-- 4 KPI CARDS --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                Target Pengunjung Hari Ini
-            </span>
-            <div class="text-2xl font-black text-slate-800">
-                {{ number_format($todayPax) }} <span class="text-xs font-semibold text-slate-500">Pax</span>
-            </div>
-            <span class="text-[10px] text-emerald-600 mt-1 block">
-                {{ \Carbon\Carbon::today()->translatedFormat('l, d M Y') }}
-            </span>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/40 p-4 shadow-sm">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
-                Estimasi Tamu Besok
-            </span>
-            <div class="text-2xl font-black text-blue-900">
-                {{ number_format($tomorrowPax) }} <span class="text-xs font-semibold text-blue-600">Pax</span>
-            </div>
-            <span class="text-[10px] text-blue-600 mt-1 block">
-                {{ \Carbon\Carbon::tomorrow()->translatedFormat('l, d M Y') }}
-            </span>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-purple-100 bg-gradient-to-br from-white to-purple-50/40 p-4 shadow-sm">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 block mb-1">
-                Rombongan Hari Ini
-            </span>
-            <div class="text-2xl font-black text-purple-900">
-                {{ number_format($todayGroupsCount) }} <span class="text-xs font-semibold text-purple-600">Grup</span>
-            </div>
-            <span class="text-[10px] text-purple-600 mt-1 block">
-                Kesiapan pemandu & area parkir
-            </span>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/40 p-4 shadow-sm">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1">
-                Total Reservasi Mendatang
-            </span>
-            <div class="text-2xl font-black text-emerald-900">
-                {{ number_format($totalUpcomingBookings) }} <span class="text-xs font-semibold text-emerald-600">Pesanan</span>
-            </div>
-            <span class="text-[10px] text-emerald-600 mt-1 block">
-                Terverifikasi di sistem
-            </span>
-        </div>
-    </div>
-
     {{-- FILTER STRIP --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         {{-- PRESET DATE TABS --}}
         <div class="flex flex-wrap items-center gap-1.5">
             <a href="{{ route('admin.schedules.index', ['preset' => 'today']) }}"
-               class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ $datePreset === 'today' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $datePreset === 'today' ? 'bg-[#1e3a8a] text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
                 Hari Ini
             </a>
             <a href="{{ route('admin.schedules.index', ['preset' => 'tomorrow']) }}"
-               class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ $datePreset === 'tomorrow' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $datePreset === 'tomorrow' ? 'bg-[#1e3a8a] text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
                 Besok
             </a>
             <a href="{{ route('admin.schedules.index', ['preset' => 'all']) }}"
-               class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ $datePreset === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $datePreset === 'all' ? 'bg-[#1e3a8a] text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
                 Semua Jadwal
             </a>
         </div>
@@ -109,15 +50,15 @@
         {{-- CUSTOM DATE FORM --}}
         <form method="GET" action="{{ route('admin.schedules.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="date" name="date" value="{{ $selectedDate }}"
-                   class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-blue-500">
+                   class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#1e3a8a]">
 
-            <select name="type" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-blue-500">
+            <select name="type" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#1e3a8a]">
                 <option value="">Semua Tipe</option>
                 <option value="rombongan" {{ request('type') === 'rombongan' ? 'selected' : '' }}>Rombongan (≥6 pax)</option>
                 <option value="individu" {{ request('type') === 'individu' ? 'selected' : '' }}>Individu / Keluarga</option>
             </select>
 
-            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-bold transition">
                 Terapkan
             </button>
         </form>

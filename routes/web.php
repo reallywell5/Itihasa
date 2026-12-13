@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BroadcastController;
 use App\Http\Controllers\Admin\DashboardWebController;
 use App\Http\Controllers\Admin\GalleryWebController;
@@ -16,6 +17,9 @@ use App\Http\Controllers\Admin\TicketWebController;
 use App\Http\Controllers\Admin\TransactionWebController;
 use App\Http\Controllers\Admin\UserWebController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Petugas\DashboardController;
 use App\Http\Controllers\Petugas\PengunjungController;
@@ -34,7 +38,6 @@ use App\Http\Controllers\User\TransactionController;
 use App\Http\Controllers\User\UserProfileController;
 use App\Http\Controllers\User\WishlistController;
 use Illuminate\Support\Facades\Route;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 Route::get('/', [HomeController::class, 'index'])->name('landing');
 Route::get('/user/home', [HomeController::class, 'index'])->name('user.home');
@@ -50,6 +53,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [UserProfileController::class, 'index'])->name('user.profile');
     Route::get('/profile/edit', [UserProfileController::class, 'edit'])->name('user.profile.edit');
     Route::put('/profile/update', [UserProfileController::class, 'update'])->name('user.profile.update');
+    Route::delete('/profile', [UserProfileController::class, 'destroy'])->name('user.profile.destroy');
 
     // BOOKING
     Route::get('/booking/{museum}', [BookingController::class, 'create'])->name('user.booking');
@@ -68,8 +72,6 @@ Route::middleware(['auth'])->group(function () {
 
     // QR TICKET
     Route::get('/ticket/{transaction}', [TransactionController::class, 'ticket'])->name('user.ticket');
-    Route::get('/transaction/{id}/download-ticket', [TransactionController::class, 'downloadTicket'])
-        ->name('user.ticket.download');
 
     Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])
         ->name('reviews.store')
@@ -91,11 +93,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/reviews/{review}/report', [ReviewReportController::class, 'store'])
         ->name('reviews.report')
         ->middleware('auth');
-});
-
-// Rute Uji Coba QR
-Route::get('/test-qr', function () {
-    return QrCode::size(200)->generate('Halo Aurel');
 });
 
 // =============================
@@ -128,6 +125,9 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 
     Route::resource('tickets', TicketWebController::class);
     Route::resource('users', UserWebController::class)->middleware('super_admin');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->name('admin.audit-logs.index')
+        ->middleware('super_admin');
 
     // Fitur Broadcast / Pengumuman Resmi (Global Super Admin & Lokal Museum Admin)
     Route::post('/broadcasts/{broadcast}/toggle', [BroadcastController::class, 'toggle'])->name('admin.broadcasts.toggle');
@@ -203,6 +203,23 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.process');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.process');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Lupa & Reset Kata Sandi + Google OAuth
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+});
+
+// Verifikasi Email Pengunjung
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
+});
 
 // Pusat Notifikasi Terpadu (Semua Role: Super Admin, Admin, Petugas, Pengunjung)
 Route::middleware('auth')->group(function () {

@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ShiftHandoverController extends Controller
 {
@@ -33,17 +34,28 @@ class ShiftHandoverController extends Controller
             ->where('status', 'success')
             ->count();
 
-        $totalPax = QrScanLog::where('scanned_by', $user->id)
+        $sumPax = (int) QrScanLog::where('scanned_by', $user->id)
             ->whereDate('scanned_at', $today)
             ->where('status', 'success')
-            ->sum('pax_checked');
+            ->sum('scanned_pax');
 
-        // Uang tunai fisik yang diterima oleh petugas hari ini (jika bertugas loket / POS)
-        $cashCollected = Transaction::where('created_by_user_id', $user->id)
+        $totalPax = $sumPax > 0 ? $sumPax : $successfulScans;
+
+        // Uang tunai fisik yang diterima di loket museum petugas hari ini
+        $cashQuery = Transaction::where('payment_status', 'paid')
             ->whereDate('created_at', $today)
-            ->where('payment_status', 'paid')
-            ->whereIn('payment_method', ['cash', 'tunai', 'loket', 'manual'])
-            ->sum('total_amount');
+            ->whereIn('payment_method', ['cash', 'tunai', 'loket', 'manual']);
+
+        if ($user->museum_id) {
+            $cashQuery->where(function ($q) use ($user) {
+                $q->where('scanned_by_user_id', $user->id)
+                    ->orWhereHas('booking', function ($bq) use ($user) {
+                        $bq->where('museum_id', $user->museum_id);
+                    });
+            });
+        }
+
+        $cashCollected = (int) $cashQuery->sum('total_amount');
 
         // Daftar rekan petugas staf gate di museum yang sama
         $colleagues = User::where('role', 'staff')
@@ -55,8 +67,10 @@ class ShiftHandoverController extends Controller
         // Riwayat berita acara serah terima shift terkini
         $recentHandovers = SystemNotification::where('category', 'shift_handover')
             ->where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhere('data->museum_id', $user->museum_id);
+                $q->where('user_id', $user->id);
+                if ($user->museum_id) {
+                    $q->orWhere('data->museum_id', $user->museum_id);
+                }
             })
             ->latest()
             ->take(10)
@@ -81,22 +95,40 @@ class ShiftHandoverController extends Controller
     {
         $user = Auth::user();
 
+        $incomingRules = ['nullable', 'integer'];
+        if ($user->museum_id) {
+            $incomingRules[] = Rule::exists('users', 'id')
+                ->where('role', 'staff')
+                ->where('museum_id', $user->museum_id);
+            $incomingRules[] = Rule::notIn([$user->id]);
+        } else {
+            $incomingRules[] = Rule::exists('users', 'id')->where('role', 'staff');
+            $incomingRules[] = Rule::notIn([$user->id]);
+        }
+
         $validated = $request->validate([
             'notes' => 'required|string|max:1000',
             'cash_counted' => 'required|numeric|min:0',
             'gate_condition' => 'required|in:normal,kendala,perlu_perhatian',
-            'incoming_officer_id' => 'nullable|exists:users,id',
+            'incoming_officer_id' => $incomingRules,
         ], [
             'notes.required' => 'Catatan operasional / kendala serah terima wajib diisi.',
             'cash_counted.required' => 'Fisik kas laci wajib dihitung dan dimasukkan.',
             'gate_condition.required' => 'Status kondisi fasilitas gate wajib dipilih.',
+            'incoming_officer_id.exists' => 'Petugas pengganti harus merupakan staf aktif di museum yang sama.',
+            'incoming_officer_id.not_in' => 'Anda tidak dapat memilih diri sendiri sebagai petugas pengganti.',
         ]);
 
         $today = Carbon::today()->toDateString();
-        $totalPax = QrScanLog::where('scanned_by', $user->id)
+        $sumPax = (int) QrScanLog::where('scanned_by', $user->id)
             ->whereDate('scanned_at', $today)
             ->where('status', 'success')
-            ->sum('pax_checked');
+            ->sum('scanned_pax');
+
+        $totalPax = $sumPax > 0 ? $sumPax : (int) QrScanLog::where('scanned_by', $user->id)
+            ->whereDate('scanned_at', $today)
+            ->where('status', 'success')
+            ->count();
 
         $incomingOfficer = ! empty($validated['incoming_officer_id'])
             ? User::find($validated['incoming_officer_id'])

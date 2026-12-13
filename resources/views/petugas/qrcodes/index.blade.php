@@ -30,27 +30,6 @@
         </div>
     </div>
 
-    {{-- STATISTIK --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Tiket Terbit</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">{{ number_format($totalQr) }}</h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Seluruh tiket museum</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Tiket Aktif / Belum Digunakan</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">{{ number_format($activeQr) }}</h2>
-            <p class="text-[10px] text-emerald-500 mt-0.5">Siap discan di gate</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-500 uppercase">Sudah Digunakan</p>
-            <h2 class="text-2xl font-extrabold text-slate-700 mt-1">{{ number_format($usedQr) }}</h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Telah diverifikasi petugas</p>
-        </div>
-    </div>
-
     {{-- SEARCH & FILTER BAR --}}
     <div class="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <form method="GET" action="{{ route('petugas.qrcodes.index') }}" class="flex items-center gap-2 flex-1 max-w-md">

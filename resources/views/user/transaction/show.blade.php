@@ -35,7 +35,9 @@
             {{-- IMAGE --}}
             <div class="relative h-56 sm:h-72 w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 mb-6">
                 <img src="{{ $museum->image
-                    ? asset('storage/' . $museum->image)
+                    ? (\Illuminate\Support\Str::startsWith($museum->image, 'storage/')
+                        ? asset($museum->image)
+                        : asset('storage/' . $museum->image))
                     : asset('images/institutional/hero-museum.jpg') }}"
                      alt="{{ $museum->name }}"
                      class="w-full h-full object-cover">
@@ -98,20 +100,19 @@
 
                     <div class="flex justify-between items-center py-2 border-b border-neutral-100 text-[#5A5A5A]">
                         <span>Status Pembayaran</span>
-                        <span class="px-2.5 py-0.5 rounded-sm text-[10px] font-semibold uppercase tracking-wider
+                        @php
+                            $statusLabel = match($transaction->payment_status) {
+                                'paid' => 'Lunas',
+                                'pending' => 'Menunggu Pembayaran',
+                                'failed' => 'Gagal',
+                                default => ucfirst($transaction->payment_status),
+                            };
+                        @endphp
+                        <span class="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider
                             {{ $transaction->payment_status == 'paid' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : ($transaction->payment_status == 'pending' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-rose-50 text-[#8C3B2B] border border-rose-200') }}">
-                            {{ ucfirst($transaction->payment_status) }}
+                            {{ $statusLabel }}
                         </span>
                     </div>
-
-                    @if ($transaction->booking->is_rombongan)
-                        <div class="flex justify-between items-center py-2 border-b border-neutral-100 text-[#5A5A5A]">
-                            <span>Tipe Booking</span>
-                            <span class="px-2.5 py-0.5 rounded-sm text-[10px] font-semibold bg-[#F8F7F4] text-[#1A1A1A] border border-neutral-200">
-                                Rombongan ({{ $transaction->booking->jumlah_anggota }} orang)
-                            </span>
-                        </div>
-                    @endif
 
                     <div class="pt-3">
                         <p class="text-[10px] uppercase tracking-wider font-semibold text-[#8C3B2B] mb-2">Rincian Pembelian Tiket</p>
@@ -142,29 +143,6 @@
                     </div>
                 </div>
             </div>
-
-            {{-- MANIFES ROMBONGAN --}}
-            @if ($transaction->booking->is_rombongan && !empty($transaction->booking->manifest))
-                <div class="bg-white rounded-sm border border-neutral-200 p-6 mb-6">
-                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-neutral-200">
-                        <h2 class="font-serif text-lg font-semibold text-[#1A1A1A]">
-                            Manifes Rombongan
-                        </h2>
-                        <span class="text-xs font-semibold text-[#B8860B]">
-                            {{ count($transaction->booking->manifest) }} anggota
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        @foreach ($transaction->booking->manifest as $index => $nama)
-                            <div class="flex items-center gap-2.5 py-2 px-3 bg-[#F8F7F4] border border-neutral-200 rounded-sm">
-                                <span class="font-semibold text-[#B8860B] w-5 shrink-0">{{ $index + 1 }}.</span>
-                                <span class="text-[#1A1A1A] truncate">{{ $nama }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
         </div>
 
         {{-- RIGHT ACTIONS --}}
@@ -190,7 +168,7 @@
                         {{-- MODAL RESCHEDULE --}}
                         <div x-show="openReschedule" x-cloak
                              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-                            <div @click.away="openReschedule = false" class="bg-white rounded-sm max-w-md w-full p-6 shadow-2xl text-left border border-neutral-200">
+                            <div @click.away="openReschedule = false" class="bg-white rounded-lg max-w-md w-full p-6 shadow-2xl text-left border border-neutral-200">
                                 <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                                     <h3 class="font-serif text-base font-semibold text-[#1A1A1A]">Ubah Jadwal Kunjungan Mandiri</h3>
                                     <button type="button" @click="openReschedule = false" class="text-[#5A5A5A] hover:text-[#1A1A1A] text-lg font-semibold leading-none">&times;</button>
@@ -198,19 +176,19 @@
 
                                 <form method="POST" action="{{ route('bookings.reschedule', $transaction->booking->id) }}" class="mt-4 space-y-4">
                                     @csrf
-                                    <div class="bg-[#F8F7F4] rounded-sm p-3 border border-neutral-200 text-[11px] text-[#5A5A5A] leading-relaxed">
+                                    <div class="bg-[#F8F7F4] rounded-md p-3 border border-neutral-200 text-[11px] text-[#5A5A5A] leading-relaxed">
                                         <strong class="text-[#1A1A1A]">Kebijakan Pengubahan Jadwal:</strong> Maksimal dilakukan 1 kali dan paling lambat H-1 sebelum tanggal kunjungan awal. Kuota tiket pada tanggal baru harus tersedia.
                                     </div>
 
                                     <div>
                                         <label class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Pilih Tanggal Baru <span class="text-[#8C3B2B]">*</span></label>
                                         <input type="date" name="new_visit_date" required min="{{ \Carbon\Carbon::tomorrow()->toDateString() }}"
-                                               class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-sm focus:bg-white focus:border-[#B8860B] focus:outline-none transition">
+                                               class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-md focus:bg-white focus:border-[#8C3B2B] focus:outline-none transition">
                                     </div>
 
                                     <div>
                                         <label class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Pilih Sesi Waktu Baru</label>
-                                        <select name="new_time_slot" class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-sm focus:bg-white focus:border-[#B8860B] focus:outline-none transition">
+                                        <select name="new_time_slot" class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-md focus:bg-white focus:border-[#8C3B2B] focus:outline-none transition">
                                             @foreach(($transaction->booking->museum ?? \App\Models\Museum::find($transaction->booking->museum_id))->getTimeSlots() as $slot)
                                                 <option value="{{ $slot['time'] }}" {{ ($transaction->booking->time_slot === $slot['time']) ? 'selected' : '' }}>
                                                     {{ $slot['label'] }} ({{ $slot['time'] }} WIB)
@@ -221,11 +199,11 @@
 
                                     <div class="pt-2 flex items-center justify-end gap-2">
                                         <button type="button" @click="openReschedule = false"
-                                                class="px-4 py-2.5 rounded-sm border border-neutral-300 text-xs font-semibold text-[#5A5A5A] hover:bg-[#F8F7F4] transition">
+                                                class="px-4 py-2.5 rounded-md border border-neutral-300 text-xs font-semibold text-[#5A5A5A] hover:bg-[#F8F7F4] transition cursor-pointer">
                                             Batal
                                         </button>
                                         <button type="submit"
-                                                class="px-4 py-2.5 rounded-sm bg-[#1A1A1A] text-white text-xs font-semibold hover:bg-[#B8860B] transition duration-300">
+                                                class="px-4 py-2.5 rounded-md bg-[#8C3B2B] text-white text-xs font-semibold hover:bg-[#732F21] transition duration-300 cursor-pointer">
                                             Simpan Jadwal Baru
                                         </button>
                                     </div>

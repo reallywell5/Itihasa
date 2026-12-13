@@ -6,13 +6,13 @@
 <div class="max-w-7xl mx-auto space-y-5" x-data="{ replyModal: false, selectedReviewId: null, selectedReviewUser: '', selectedReviewComment: '', currentReply: '' }">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border {{ auth()->user()->isSuperAdmin() ? 'border-purple-100' : 'border-slate-100' }} p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-slate-800">
-                {{ auth()->user()->isSuperAdmin() ? 'Pemantauan Ulasan Museum' : 'Ulasan dan Bintang Pengunjung' }}
+                {{ auth()->user()->isSuperAdmin() ? 'Pemantauan Ulasan Museum' : 'Ulasan Pengunjung' }}
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                {{ auth()->user()->isSuperAdmin() ? 'Memantau sentimen pengunjung, rating kepuasan, dan ulasan terlapor dari seluruh museum mitra secara terpusat.' : 'Kelola ulasan dan bintang kepuasan pengunjung, tindak lanjuti laporan pengunjung, dan berikan respon resmi pengelola.' }}
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola dan pantau ulasan serta rating pengunjung museum.
             </p>
         </div>
 
@@ -36,9 +36,9 @@
     @endif
 
     {{-- FILTER TABS (PUSAT MODERASI) --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-2 shadow-sm flex flex-wrap items-center gap-2">
+    <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-xs flex flex-wrap items-center gap-2">
         <a href="{{ route('admin.reviews.index', ['filter' => 'all']) }}"
-           class="px-4 py-2 rounded-xl text-xs font-semibold transition {{ ($filter ?? 'all') === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50' }}">
+           class="px-4 py-2 rounded-xl text-xs font-semibold transition {{ ($filter ?? 'all') === 'all' ? (auth()->user()->isSuperAdmin() ? 'bg-[#6d28d9] text-white shadow-xs' : 'bg-[#1e3a8a] text-white shadow-xs') : 'text-slate-600 hover:bg-slate-50' }}">
             Semua Ulasan ({{ $totalCount }})
         </a>
 
@@ -221,7 +221,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold border border-purple-100">
+                                            <span class="px-2.5 py-1 rounded-full bg-purple-50 text-[#6d28d9] text-[10px] font-bold border border-purple-200">
                                                 Mode Pantau
                                             </span>
                                         @endif
@@ -280,7 +280,7 @@
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition shadow">
+                            class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-[#172554] transition shadow-xs">
                         Publikasikan Respon
                     </button>
                 </div>

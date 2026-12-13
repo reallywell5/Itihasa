@@ -140,6 +140,20 @@ class DashboardWebController extends Controller
                 'data' => $museumPerformances->pluck('revenue')->toArray(),
             ];
 
+            $monthStart = Carbon::now()->startOfMonth();
+            $monthEnd = Carbon::now()->endOfMonth();
+
+            $currentMonthMuseumRevenue = [
+                'month_label' => Carbon::now()->translatedFormat('F Y'),
+                'labels' => $museumPerformances->pluck('name')->toArray(),
+                'data' => $museumPerformances->map(function ($mp) use ($monthStart, $monthEnd) {
+                    return (int) Transaction::where('payment_status', 'paid')
+                        ->whereHas('booking', fn ($q) => $q->where('museum_id', $mp['id']))
+                        ->whereBetween('created_at', [$monthStart, $monthEnd])
+                        ->sum('total_amount');
+                })->toArray(),
+            ];
+
             return view('admin.dashboard', compact(
                 'isSuperAdmin',
                 'activeBroadcasts',
@@ -164,7 +178,8 @@ class DashboardWebController extends Controller
                 'museumPerformances',
                 'recentTransactions',
                 'monthlyFinance',
-                'museumRevenueDistribution'
+                'museumRevenueDistribution',
+                'currentMonthMuseumRevenue'
             ));
         }
 
@@ -223,8 +238,27 @@ class DashboardWebController extends Controller
             ->take(5)
             ->get();
 
-        // 6. Tren Transaksi Bulanan
+        // 6. Tren Pendapatan & Transaksi Bulanan
         $monthlyTransactions = $this->getMonthlyTransactions($museumId);
+        $adminMonthlyFinance = $this->getMonthlyFinance($museumId);
+
+        // 7. Distribusi Rating Ulasan Pengunjung
+        $reviewCountsByRating = Review::where('museum_id', $museumId)
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->selectRaw('rating, COUNT(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating');
+
+        $reviewDistribution = [
+            'labels' => ['Bintang 5', 'Bintang 4', 'Bintang 3', 'Bintang 2', 'Bintang 1'],
+            'data' => [
+                (int) ($reviewCountsByRating[5] ?? 0),
+                (int) ($reviewCountsByRating[4] ?? 0),
+                (int) ($reviewCountsByRating[3] ?? 0),
+                (int) ($reviewCountsByRating[2] ?? 0),
+                (int) ($reviewCountsByRating[1] ?? 0),
+            ],
+        ];
 
         // Ringkasan tambahan ringkas
         $totalTicketsCount = Ticket::where('museum_id', $museumId)->count();
@@ -251,6 +285,8 @@ class DashboardWebController extends Controller
             'upcomingArrivals',
             'recentTransactions',
             'monthlyTransactions',
+            'adminMonthlyFinance',
+            'reviewDistribution',
             'totalTicketsCount',
             'totalGalleriesCount',
             'totalReviewsCount',

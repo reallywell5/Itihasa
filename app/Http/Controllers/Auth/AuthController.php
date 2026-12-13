@@ -60,6 +60,12 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal mengirim email verifikasi saat registrasi: '.$e->getMessage());
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
 
@@ -81,7 +87,7 @@ class AuthController extends Controller
             'password' => $request->password,
         ];
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey($request), 60);
 
             throw ValidationException::withMessages([

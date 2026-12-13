@@ -6,20 +6,20 @@
 <div class="max-w-7xl mx-auto space-y-5">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border {{ auth()->user()->isSuperAdmin() ? 'border-purple-100' : 'border-blue-100' }} p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-slate-800">
                 Katalog Tiket Masuk
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                {{ auth()->user()->isSuperAdmin() ? 'Memonitor seluruh kategori tiket, kuota per hari, dan penetapan harga tiket di setiap museum.' : 'Kelola kategori tiket, atur harga, dan sesuaikan kuota slot tiket untuk museum Anda.' }}
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola kategori tiket, harga, dan alokasi kuota per sesi museum.
             </p>
         </div>
 
         @if(! auth()->user()->isSuperAdmin())
             <a href="{{ route('tickets.create') }}"
-               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow hover:bg-blue-700 transition shrink-0">
-                <span>+ Tambah Tiket Baru</span>
+               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-semibold shadow-xs hover:bg-[#172554] transition shrink-0">
+                <span>+ Tambah Tiket</span>
             </a>
         @endif
     </div>
@@ -31,30 +31,32 @@
         </div>
     @endif
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Varian Tiket</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ method_exists($tickets, 'total') ? $tickets->total() : $tickets->count() }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Kategori tiket aktif</p>
-        </div>
+    {{-- SUMMARY STRIP --}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 gap-4 sm:gap-0">
+            <div class="sm:px-4 first:pl-0">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Total Varian Tiket</span>
+                <span class="text-2xl font-bold text-slate-900 mt-1 block">
+                    {{ method_exists($tickets, 'total') ? $tickets->total() : $tickets->count() }}
+                </span>
+                <span class="text-[11px] text-slate-500">Kategori aktif</span>
+            </div>
 
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Kuota / Sesi</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ number_format($tickets->sum('slot')) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Slot pengunjung per hari</p>
-        </div>
+            <div class="sm:px-4">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Total Kuota / Sesi</span>
+                <span class="text-2xl font-bold text-slate-900 mt-1 block">
+                    {{ number_format($tickets->sum('slot')) }}
+                </span>
+                <span class="text-[11px] text-slate-500">Slot per hari</span>
+            </div>
 
-        <div class="{{ auth()->user()->isSuperAdmin() ? 'bg-purple-600' : 'bg-blue-600' }} rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
-            <p class="text-[11px] font-semibold {{ auth()->user()->isSuperAdmin() ? 'text-purple-200' : 'text-blue-100' }} uppercase">Rata-Rata Harga Tiket</p>
-            <h2 class="text-2xl font-extrabold mt-1">
-                Rp {{ number_format($tickets->avg('price') ?? 0, 0, ',', '.') }}
-            </h2>
-            <p class="text-[10px] {{ auth()->user()->isSuperAdmin() ? 'text-purple-200' : 'text-blue-100' }} mt-0.5">Rata-rata nominal per tiket</p>
+            <div class="sm:px-4 last:pr-0">
+                <span class="text-[11px] font-semibold text-[#1e3a8a] uppercase tracking-wider block">Rata-Rata Harga Tiket</span>
+                <span class="text-2xl font-bold text-[#1e3a8a] mt-1 block">
+                    Rp {{ number_format($tickets->avg('price') ?? 0, 0, ',', '.') }}
+                </span>
+                <span class="text-[11px] text-slate-500">Nominal rata-rata</span>
+            </div>
         </div>
     </div>
 

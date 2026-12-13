@@ -19,98 +19,64 @@
 
 <div class="max-w-7xl mx-auto space-y-6">
 
-    {{-- ========================================================== --}}
-    {{-- TOP ACTION BAR (HANYA MUNCUL DI LAYAR WEB, HILANG DI CETAK)--}}
-    {{-- ========================================================== --}}
-    <div class="print:hidden bg-white rounded-2xl border border-slate-100 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    {{-- TOP ACTION BAR --}}
+    <div class="print:hidden bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Rekap Tutup Kas Harian Loket & Digital
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Rekap Tutup Kas Harian
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Rekapitulasi transaksi sukses, audit uang tunai kasir vs pembayaran QRIS/digital, serta cetak dokumen resmi berita acara penutupan kas.
-            </p>
         </div>
 
         {{-- DATE FILTER & ACTIONS --}}
         <div class="flex flex-wrap items-center gap-2">
             <form method="GET" action="{{ route('admin.transactions.rekap') }}" class="flex items-center gap-2">
                 <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
-                       class="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 font-semibold">
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+                       class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
                     Filter
                 </button>
             </form>
 
             <a href="{{ route('admin.transactions.export', ['date' => $date]) }}"
-               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+               class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
                 <span>Unduh CSV</span>
             </a>
 
             <a href="{{ route('admin.transactions.rekap.print', ['date' => $date]) }}"
                target="_blank"
-               class="px-4 py-2 rounded-xl bg-[#102A43] hover:bg-[#0c2238] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+               class="px-4 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
-                <span>Cetak Rekap (Dokumen PDF)</span>
+                <span>Cetak Rekap</span>
             </a>
         </div>
     </div>
 
-    {{-- ========================================================== --}}
-    {{-- TAMPILAN DASHBOARD WEB (HANYA DITAMPILKAN DI LAYAR BROWSER) --}}
-    {{-- ========================================================== --}}
-    <div class="print:hidden space-y-6">
+    {{-- TAMPILAN DASHBOARD WEB --}}
+    <div class="print:hidden space-y-4">
 
-        {{-- SUMMARY KPI CARDS --}}
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Total Omzet Bersih
-                </span>
-                <div class="text-lg md:text-xl font-black text-slate-800">
-                    Rp {{ number_format($totalAmount, 0, ',', '.') }}
-                </div>
-                <span class="text-[10px] text-slate-400 mt-1 block">
-                    {{ $transactions->count() }} Transaksi Berhasil
-                </span>
+        {{-- SUMMARY BAR BERSIH & SIMPEL (BEBAS GRID BERLEBIHAN) --}}
+        <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4 text-xs shadow-xs">
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Total Omzet Bersih</span>
+                <span class="text-lg font-black text-slate-800">Rp {{ number_format($totalAmount, 0, ',', '.') }}</span>
+                <span class="text-[10px] text-slate-400 block mt-0.5">{{ $transactions->count() }} Transaksi</span>
             </div>
-
-            <div class="bg-white rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/40 p-4 shadow-sm">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1">
-                    Uang Tunai Kas Loket
-                </span>
-                <div class="text-lg md:text-xl font-black text-emerald-700">
-                    Rp {{ number_format($totalCash, 0, ',', '.') }}
-                </div>
-                <span class="text-[10px] text-emerald-600 mt-1 block">
-                    Fisik Kas yang Harus Disetor
-                </span>
+            <div class="h-8 w-[1px] bg-slate-200 hidden md:block"></div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Kas Tunai Loket</span>
+                <span class="text-lg font-black text-slate-800 font-mono">Rp {{ number_format($totalCash, 0, ',', '.') }}</span>
             </div>
-
-            <div class="bg-white rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/40 p-4 shadow-sm">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
-                    Non-Tunai / QRIS / Online
-                </span>
-                <div class="text-lg md:text-xl font-black text-blue-700">
-                    Rp {{ number_format($totalDigital, 0, ',', '.') }}
-                </div>
-                <span class="text-[10px] text-blue-600 mt-1 block">
-                    Rekening / Payment Gateway
-                </span>
+            <div class="h-8 w-[1px] bg-slate-200 hidden md:block"></div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Non-Tunai / QRIS</span>
+                <span class="text-lg font-black text-[#1e3a8a] font-mono">Rp {{ number_format($totalDigital, 0, ',', '.') }}</span>
             </div>
-
-            <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Total Pengunjung
-                </span>
-                <div class="text-lg md:text-xl font-black text-slate-800">
-                    {{ number_format($totalPax, 0, ',', '.') }} Orang
-                </div>
-                <span class="text-[10px] text-amber-600 mt-1 block font-semibold">
-                    Diskon Promo: Rp {{ number_format($totalDiscounts, 0, ',', '.') }}
-                </span>
+            <div class="h-8 w-[1px] bg-slate-200 hidden md:block"></div>
+            <div>
+                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Total Pengunjung</span>
+                <span class="text-lg font-black text-slate-800">{{ number_format($totalPax, 0, ',', '.') }} Orang</span>
             </div>
         </div>
 

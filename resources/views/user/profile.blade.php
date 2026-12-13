@@ -22,7 +22,7 @@
 
         {{-- LEFT SIDEBAR (USER CARD & STATISTIK) --}}
         <div class="lg:col-span-4 space-y-6">
-            <div class="bg-white rounded-sm border border-neutral-200 overflow-hidden">
+            <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
                 {{-- AVATAR & NAMA --}}
                 <div class="p-6 text-center border-b border-neutral-200 bg-[#F8F7F4]">
                     <div class="w-18 h-18 sm:w-20 sm:h-20 mx-auto rounded-full bg-[#1A1A1A] text-white flex items-center justify-center font-serif text-2xl font-semibold border-2 border-[#B8860B] mb-3">
@@ -35,6 +35,24 @@
                     <p class="text-xs text-[#5A5A5A] mt-0.5">
                         {{ $user->email }}
                     </p>
+
+                    @if($user->hasVerifiedEmail())
+                        <span class="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-sm text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            ✓ Email Terverifikasi
+                        </span>
+                    @else
+                        <div class="mt-2.5 p-2.5 rounded-sm bg-amber-50 border border-amber-200 text-left">
+                            <p class="text-[11px] text-amber-900 font-medium">
+                                Email Anda belum diverifikasi.
+                            </p>
+                            <form action="{{ route('verification.send') }}" method="POST" class="mt-1.5">
+                                @csrf
+                                <button type="submit" class="text-[11px] font-semibold text-[#8C3B2B] hover:underline cursor-pointer">
+                                    Kirim Ulang Tautan Verifikasi
+                                </button>
+                            </form>
+                        </div>
+                    @endif
 
                     <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-[10px] font-semibold uppercase tracking-wider bg-[#1A1A1A] text-white">
@@ -80,14 +98,14 @@
                 {{-- AKSI --}}
                 <div class="border-t border-neutral-200 p-4 space-y-2.5 bg-[#F8F7F4]/50">
                     <a href="{{ route('user.profile.edit') }}"
-                       class="w-full flex justify-center py-2.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
+                       class="w-full flex justify-center py-2.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white font-semibold text-xs uppercase tracking-wider transition duration-300">
                         Edit Profil
                     </a>
 
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button type="submit"
-                                class="w-full py-2.5 rounded-sm border border-neutral-300 text-[#8C3B2B] font-semibold text-xs uppercase tracking-wider hover:bg-white hover:border-[#8C3B2B] transition duration-300 text-center">
+                                class="w-full py-2.5 rounded-md border border-neutral-300 text-[#8C3B2B] font-semibold text-xs uppercase tracking-wider hover:bg-white hover:border-[#8C3B2B] transition duration-300 text-center cursor-pointer">
                             Keluar Akun
                         </button>
                     </form>
@@ -96,7 +114,7 @@
         </div>
 
         {{-- RIGHT CONTENT --}}
-        <div class="lg:col-span-8 space-y-6" x-data="{ mainTab: 'tiket', cancelModalOpen: false, cancelBookingId: null, cancelMuseumName: '', reviewModalOpen: false, reviewBookingId: null, reviewMuseumName: '', photoCount: 0, previews: [] }">
+        <div class="lg:col-span-8 space-y-6" x-data="{ mainTab: 'tiket', cancelModalOpen: false, cancelBookingId: null, cancelMuseumName: '', reviewModalOpen: false, reviewBookingId: null, reviewMuseumName: '', photoCount: 0, previews: [], certificateModalOpen: false, stampModalOpen: false, selectedStamp: null, perkModalOpen: false, selectedBadge: null, copiedPromo: null, copyCode(code) { if (!code) return; navigator.clipboard?.writeText(code); this.copiedPromo = code; setTimeout(() => { this.copiedPromo = null; }, 2000); } }">
 
             {{-- TOP NAVIGATION TABS --}}
             <div class="flex items-center gap-2 p-1.5 bg-[#F8F7F4] rounded-sm border border-neutral-200">
@@ -106,7 +124,7 @@
                         class="flex-1 py-2.5 px-4 rounded-sm text-xs sm:text-sm transition duration-300 flex items-center justify-center gap-2">
                     <span>E-Tiket &amp; Riwayat</span>
                     <span class="px-2 py-0.5 rounded-sm text-[10px]" :class="mainTab === 'tiket' ? 'bg-white/20 text-white' : 'bg-white border border-neutral-200 text-[#1A1A1A]'">
-                        {{ $transactions->count() }}
+                        {{ $totalTransactions }}
                     </span>
                 </button>
 
@@ -183,7 +201,7 @@
                 @endif
 
                 {{-- RIWAYAT KUNJUNGAN & FILTER --}}
-                <div x-data="{ tab: 'semua' }">
+                <div>
 
                     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5 pb-4 border-b border-neutral-200">
                         <div>
@@ -193,35 +211,33 @@
                             </h2>
                         </div>
 
-                        {{-- TAB FILTER --}}
+                        {{-- TAB FILTER (SERVER-SIDE) --}}
+                        @php $currentStatus = $statusFilter ?? 'semua'; @endphp
                         <div class="flex items-center gap-1 bg-[#F8F7F4] p-1 rounded-sm border border-neutral-200 self-start sm:self-auto text-xs flex-wrap">
-                            <button type="button"
-                                    @click="tab = 'semua'"
-                                    :class="tab === 'semua' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'"
-                                    class="px-3 py-1.5 rounded-sm transition duration-200">
+                            <a href="{{ route('user.profile', ['status' => 'semua']) }}"
+                               class="px-3 py-1.5 rounded-sm transition duration-200 {{ $currentStatus === 'semua' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]' }}">
                                 Semua
-                            </button>
+                            </a>
 
-                            <button type="button"
-                                    @click="tab = 'aktif'"
-                                    :class="tab === 'aktif' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'"
-                                    class="px-3 py-1.5 rounded-sm transition duration-200">
+                            <a href="{{ route('user.profile', ['status' => 'aktif']) }}"
+                               class="px-3 py-1.5 rounded-sm transition duration-200 {{ $currentStatus === 'aktif' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]' }}">
                                 Tiket Aktif
-                            </button>
+                            </a>
 
-                            <button type="button"
-                                    @click="tab = 'dipakai'"
-                                    :class="tab === 'dipakai' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'"
-                                    class="px-3 py-1.5 rounded-sm transition duration-200">
+                            <a href="{{ route('user.profile', ['status' => 'dipakai']) }}"
+                               class="px-3 py-1.5 rounded-sm transition duration-200 {{ $currentStatus === 'dipakai' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]' }}">
                                 Sudah Dipakai
-                            </button>
+                            </a>
 
-                            <button type="button"
-                                    @click="tab = 'expired'"
-                                    :class="tab === 'expired' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'"
-                                    class="px-3 py-1.5 rounded-sm transition duration-200">
+                            <a href="{{ route('user.profile', ['status' => 'expired']) }}"
+                               class="px-3 py-1.5 rounded-sm transition duration-200 {{ $currentStatus === 'expired' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]' }}">
                                 Kedaluwarsa
-                            </button>
+                            </a>
+
+                            <a href="{{ route('user.profile', ['status' => 'cancelled']) }}"
+                               class="px-3 py-1.5 rounded-sm transition duration-200 {{ $currentStatus === 'cancelled' ? 'bg-[#1A1A1A] text-white font-semibold' : 'text-[#5A5A5A] hover:text-[#1A1A1A]' }}">
+                                Dibatalkan
+                            </a>
                         </div>
                     </div>
 
@@ -252,11 +268,13 @@
                                     $statusClass = 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold';
                                 }
 
-                                $totalPax = ($transaction->booking->adult_qty ?? 0) + ($transaction->booking->student_qty ?? 0) + ($transaction->booking->child_qty ?? 0);
+                                $sumQty = (int) (($transaction->booking->adult_qty ?? 0) + ($transaction->booking->student_qty ?? 0) + ($transaction->booking->child_qty ?? 0));
+                                $totalPax = (int) ($transaction->booking->jumlah_anggota ?? 0) > 0
+                                    ? (int) $transaction->booking->jumlah_anggota
+                                    : ($sumQty > 0 ? $sumQty : 1);
                             @endphp
 
-                            <div x-show="tab === 'semua' || tab === '{{ $statusTag }}'"
-                                 class="bg-white rounded-sm border border-neutral-200 hover:border-[#B8860B] overflow-hidden flex flex-col sm:flex-row transition duration-300">
+                            <div class="bg-white rounded-sm border border-neutral-200 hover:border-[#B8860B] overflow-hidden flex flex-col sm:flex-row transition duration-300">
 
                                 {{-- DATE STUB --}}
                                 <div class="sm:w-28 bg-[#F8F7F4] p-4 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center border-b sm:border-b-0 sm:border-r border-neutral-200 shrink-0">
@@ -350,6 +368,12 @@
                         @endforelse
                     </div>
 
+                    @if(method_exists($transactions, 'hasPages') && $transactions->hasPages())
+                        <div class="mt-5">
+                            {{ $transactions->links() }}
+                        </div>
+                    @endif
+
                 </div>
 
             </div>
@@ -388,6 +412,17 @@
                                     Selamat! Anda telah meraih gelar tertinggi penjelajah museum Nusantara.
                                 @endif
                             </p>
+
+                            @if($passportData['distinct_museums'] >= 1)
+                                <div class="pt-1">
+                                    <button type="button"
+                                            @click="certificateModalOpen = true"
+                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[#B8860B] hover:bg-[#8C3B2B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                                        <span>📜</span>
+                                        <span>Buka Sertifikat Penjelajah Budaya (Resmi)</span>
+                                    </button>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="flex items-center gap-3 shrink-0">
@@ -423,11 +458,19 @@
                             <p class="text-xs text-[#5A5A5A] mt-1.5 max-w-sm mx-auto leading-relaxed">
                                 Tiket yang telah dipindai oleh petugas loket di pintu masuk museum akan otomatis mencetak stempel resmi pada paspor digital Anda.
                             </p>
+                            <div class="mt-4">
+                                <a href="{{ route('user.home') }}"
+                                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                                    <span>🏛️</span>
+                                    <span>Jelajahi Museum Nusantara Sekarang</span>
+                                </a>
+                            </div>
                         </div>
                     @else
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             @foreach($passportData['stamps'] as $stamp)
-                                <div class="relative bg-[#F8F7F4] rounded-sm border border-dashed p-4 flex flex-col justify-between"
+                                <div @click='selectedStamp = @json($stamp); stampModalOpen = true'
+                                     class="relative bg-[#F8F7F4] rounded-sm border border-dashed p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition duration-300"
                                      style="border-color: {{ $stamp['color'] }}50;">
                                     <div class="flex items-start justify-between gap-2 mb-3">
                                         <div class="w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center text-center p-1"
@@ -462,6 +505,27 @@
                                     </div>
                                 </div>
                             @endforeach
+
+                            {{-- EMPTY STAMP PLACEHOLDER SLOTS --}}
+                            @for($i = 1; $i <= ($passportData['empty_slots_count'] ?? 0); $i++)
+                                <div class="relative bg-[#F8F7F4]/60 rounded-sm border border-dashed border-neutral-300 p-5 flex flex-col items-center justify-center text-center min-h-[220px]">
+                                    <div class="w-16 h-16 rounded-full border-2 border-dashed border-neutral-300 flex items-center justify-center text-neutral-300 mb-2">
+                                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.5m-15 10.5V10.5" />
+                                        </svg>
+                                    </div>
+                                    <span class="text-[9px] font-semibold uppercase tracking-widest text-[#5A5A5A] block">
+                                        Slot Lembar Kosong #{{ count($passportData['stamps']) + $i }}
+                                    </span>
+                                    <p class="text-[11px] text-[#5A5A5A] mt-1 max-w-[190px] leading-snug">
+                                        Kunjungi museum berikutnya untuk mengecap lembar paspor ini!
+                                    </p>
+                                    <a href="{{ route('user.home') }}"
+                                       class="mt-3 px-3 py-1 rounded-sm bg-white hover:bg-[#1A1A1A] hover:text-white border border-neutral-300 text-[#1A1A1A] font-semibold text-[10px] uppercase tracking-wider transition duration-300">
+                                        Pesan Tiket →
+                                    </a>
+                                </div>
+                            @endfor
                         </div>
                     @endif
                 </div>
@@ -480,7 +544,8 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @foreach($passportData['badges'] as $badge)
-                            <div class="rounded-sm p-4 border transition duration-300 flex gap-3.5 {{ $badge['is_unlocked'] ? 'bg-[#F8F7F4] border-[#B8860B]' : 'bg-white border-neutral-200 opacity-75' }}">
+                            <div @if($badge['is_unlocked'] && !empty($badge['physical_perk'])) @click='selectedBadge = @json($badge); perkModalOpen = true' @endif
+                                 class="rounded-sm p-4 border transition duration-300 flex gap-3.5 {{ $badge['is_unlocked'] ? 'bg-[#F8F7F4] border-[#B8860B]' : 'bg-white border-neutral-200 opacity-75' }} {{ $badge['is_unlocked'] && !empty($badge['physical_perk']) ? 'cursor-pointer hover:shadow-md' : '' }}">
                                 <div class="w-11 h-11 rounded-sm flex items-center justify-center text-xl shrink-0 {{ $badge['is_unlocked'] ? 'bg-[#1A1A1A] text-[#C59B27]' : 'bg-neutral-100 text-neutral-400 grayscale' }}">
                                     {{ $badge['icon'] }}
                                 </div>
@@ -613,6 +678,223 @@
                             </button>
                         </div>
                     </form>
+                </div>
+            </div>
+
+            {{-- ======================================================== --}}
+            {{-- MODAL DETAIL STEMPEL RESMI PASPOR DIGITAL                 --}}
+            {{-- ======================================================== --}}
+            <div x-show="stampModalOpen" x-cloak
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+                 @click.self="stampModalOpen = false">
+                <div class="bg-[#F8F7F4] rounded-sm p-6 sm:p-7 max-w-md w-full shadow-2xl border border-neutral-300 relative overflow-hidden"
+                     x-show="selectedStamp">
+
+                    {{-- ORNAMENTAL CORNERS --}}
+                    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#B8860B] via-[#1A1A1A] to-[#B8860B]"></div>
+
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-semibold uppercase tracking-widest text-[#B8860B]">Stempel Paspor Resmi</span>
+                            <span class="px-2 py-0.5 rounded-sm text-[9px] font-mono font-bold bg-amber-100 text-amber-900" x-text="selectedStamp?.stamp_code"></span>
+                        </div>
+                        <button type="button" @click="stampModalOpen = false" class="text-[#5A5A5A] hover:text-[#1A1A1A] text-lg font-bold">
+                            ✕
+                        </button>
+                    </div>
+
+                    {{-- LARGE ENLARGED AUTHENTIC POSTMARK --}}
+                    <div class="py-6 flex flex-col items-center justify-center text-center">
+                        <div class="w-40 h-40 rounded-full border-4 flex flex-col items-center justify-center text-center p-3 relative shadow-inner select-none transition-transform hover:scale-105 duration-300"
+                             :style="{ borderColor: selectedStamp?.color, color: selectedStamp?.color_text, backgroundColor: selectedStamp?.color_bg }">
+
+                            <div class="absolute inset-1.5 rounded-full border border-dashed" :style="{ borderColor: selectedStamp?.color }"></div>
+
+                            <span class="text-[8px] font-black uppercase tracking-widest block leading-tight">
+                                ★ ITIHASA RESMI ★
+                            </span>
+
+                            <span class="text-base font-black uppercase tracking-wider my-1 block font-mono"
+                                  :style="{ color: selectedStamp?.color }"
+                                  x-text="selectedStamp?.city">
+                            </span>
+
+                            <div class="px-2.5 py-0.5 my-1 border-y-2 border-current text-[9px] font-black font-mono tracking-tight bg-white/80"
+                                 x-text="selectedStamp?.date">
+                            </div>
+
+                            <span class="text-[8px] font-bold uppercase tracking-tight block"
+                                  x-text="'GATE VALIDATED • ' + (selectedStamp?.time || '') + ' WIB'">
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- METADATA INFO --}}
+                    <div class="bg-white rounded-sm border border-neutral-200 p-4 space-y-2 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[#5A5A5A]">Destinasi Museum:</span>
+                            <strong class="text-[#1A1A1A] text-right truncate max-w-[200px]" x-text="selectedStamp?.museum_name"></strong>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[#5A5A5A]">Kota Lokasi:</span>
+                            <span class="font-semibold text-[#1A1A1A]" x-text="selectedStamp?.city"></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[#5A5A5A]">Jumlah Pengunjung:</span>
+                            <span class="font-semibold text-[#1A1A1A]" x-text="(selectedStamp?.pax || 1) + ' Orang (Pax)'"></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[#5A5A5A]">Status Validasi:</span>
+                            <span class="font-semibold text-emerald-700 flex items-center gap-1">
+                                <span>✓</span> Sah &amp; Terverifikasi Gate Loket
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- ACTIONS --}}
+                    <div class="mt-4 flex gap-2">
+                        <button type="button"
+                                @click="copyCode(selectedStamp?.stamp_code)"
+                                class="flex-1 py-2.5 rounded-sm border border-[#B8860B] text-[#B8860B] hover:bg-amber-50 text-xs font-semibold uppercase tracking-wider transition duration-300">
+                            <span x-text="copiedPromo === selectedStamp?.stamp_code ? '✓ Tersalin!' : 'Salin Kode Stempel'"></span>
+                        </button>
+                        <button type="button" @click="stampModalOpen = false"
+                                class="flex-1 py-2.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- ======================================================== --}}
+            {{-- MODAL SERTIFIKAT DIGITAL PENJELAJAH BUDAYA (A4 PRINTABLE) --}}
+            {{-- ======================================================== --}}
+            <div x-show="certificateModalOpen" x-cloak
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm overflow-y-auto"
+                 @click.self="certificateModalOpen = false">
+                <div class="bg-[#F8F7F4] rounded-sm p-6 sm:p-10 max-w-2xl w-full shadow-2xl border-2 border-[#B8860B] relative my-auto">
+
+                    {{-- ORNAMENTAL INNER FRAME --}}
+                    <div class="border border-dashed border-[#B8860B]/70 p-6 sm:p-8 rounded-sm relative text-center bg-white">
+
+                        {{-- WATERMARK CREST --}}
+                        <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#121212] text-[#C59B27] flex items-center justify-center text-3xl font-serif font-bold border-2 border-[#B8860B]">
+                            🏛️
+                        </div>
+
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#B8860B] block">
+                            REPUBLIK INDONESIA • ITIHASA CULTURAL HERITAGE
+                        </span>
+
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#1A1A1A] tracking-wider mt-1 uppercase">
+                            Sertifikat Apresiasi Penjelajah Budaya
+                        </h2>
+
+                        <p class="text-xs text-[#5A5A5A] font-serif italic mt-0.5">
+                            Official Digital Recognition of Indonesian Museum Exploration
+                        </p>
+
+                        <div class="my-6 py-3 border-y border-neutral-200">
+                            <p class="text-xs text-[#5A5A5A] font-sans uppercase tracking-widest mb-1">Dianugerahkan Dengan Bangga Kepada:</p>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-bold text-[#1A1A1A] tracking-wide">
+                                {{ $user->name }}
+                            </h3>
+                            <p class="text-xs text-[#5A5A5A] mt-2 max-w-lg mx-auto font-sans leading-relaxed">
+                                Atas dedikasi, minat, dan kontribusi aktif dalam menjelajahi serta melestarikan
+                                <strong class="text-[#1A1A1A]">{{ $passportData['distinct_museums'] }} museum bersejarah</strong> di nusantara dengan meraih gelar kehormatan:
+                            </p>
+                            <div class="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-sm bg-[#121212] text-[#C59B27] text-xs font-semibold uppercase tracking-wider">
+                                <span>👑</span>
+                                <span>{{ $passportData['rank_name'] }} (Tingkat {{ $passportData['rank_level'] }}/4)</span>
+                            </div>
+                        </div>
+
+                        {{-- FOOTER CREDENTIALS & SEAL --}}
+                        <div class="grid grid-cols-2 gap-4 text-left pt-2 border-t border-neutral-200 text-xs">
+                            <div>
+                                <span class="text-[9px] uppercase font-semibold text-[#5A5A5A] block font-mono">Nomor Registrasi Sertifikat:</span>
+                                <span class="font-mono font-bold text-[#1A1A1A] text-[11px]">{{ $passportData['certificate_number'] }}</span>
+                                <span class="text-[9px] text-[#5A5A5A] block mt-0.5">Diterbitkan: {{ now()->translatedFormat('d F Y') }}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[9px] uppercase font-semibold text-[#5A5A5A] block font-mono">Otentikasi Paspor:</span>
+                                <span class="font-mono font-bold text-emerald-700 text-[11px]">TERVERIFIKASI SAH ✓</span>
+                                <span class="text-[9px] text-[#5A5A5A] block mt-0.5">Konsorsium Museum Indonesia</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {{-- ACTIONS --}}
+                    <div class="mt-5 flex gap-3 print:hidden">
+                        <button type="button"
+                                @click="window.print()"
+                                class="flex-1 py-2.5 rounded-sm bg-[#B8860B] hover:bg-[#8C3B2B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300 flex items-center justify-center gap-2">
+                            <span>🖨️</span>
+                            <span>Cetak / Simpan PDF</span>
+                        </button>
+                        <button type="button" @click="certificateModalOpen = false"
+                                class="px-5 py-2.5 rounded-sm border border-neutral-300 text-[#1A1A1A] hover:bg-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                            Tutup
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            {{-- ======================================================== --}}
+            {{-- MODAL KLAIM HADIAH FISIK DI LOKET MUSEUM                  --}}
+            {{-- ======================================================== --}}
+            <div x-show="perkModalOpen" x-cloak
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+                 @click.self="perkModalOpen = false">
+                <div class="bg-white rounded-sm p-6 sm:p-7 max-w-md w-full shadow-2xl border border-neutral-200 relative"
+                     x-show="selectedBadge">
+
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <h3 class="font-serif font-semibold text-base text-[#1A1A1A] flex items-center gap-2">
+                            <span>🎁</span>
+                            <span>Klaim Cinderamata di Loket</span>
+                        </h3>
+                        <button type="button" @click="perkModalOpen = false" class="text-[#5A5A5A] hover:text-[#1A1A1A] text-lg font-bold">
+                            ✕
+                        </button>
+                    </div>
+
+                    <div class="py-4 text-center">
+                        <div class="w-16 h-16 mx-auto mb-3 rounded-sm bg-[#121212] text-white flex items-center justify-center text-3xl border border-[#B8860B]">
+                            <span x-text="selectedBadge?.icon"></span>
+                        </div>
+                        <h4 class="font-serif font-semibold text-base text-[#1A1A1A]" x-text="selectedBadge?.name"></h4>
+                        <div class="mt-2 p-3 rounded-sm bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold text-center"
+                             x-text="selectedBadge?.physical_perk">
+                        </div>
+                    </div>
+
+                    {{-- VERIFICATION BARCODE TOKEN --}}
+                    <div class="bg-[#F8F7F4] rounded-sm border border-neutral-200 p-4 text-center mb-4">
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-[#5A5A5A] block mb-1">
+                            Kode Verifikasi Anggota
+                        </span>
+                        <span class="font-mono text-base font-bold text-[#1A1A1A] tracking-widest block py-1 bg-white rounded-sm border border-neutral-200">
+                            {{ 'ITH-MEMBER-' . str_pad($user->id, 5, '0', STR_PAD_LEFT) }}
+                        </span>
+                        <p class="text-[10px] text-[#5A5A5A] mt-2 leading-relaxed">
+                            Tunjukkan layar ponsel ini kepada petugas loket atau meja informasi saat kamu berkunjung ke museum mitra Itihasa untuk mengambil cinderamata gratis!
+                        </p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" @click="copyCode(selectedBadge?.promo_code)"
+                                class="flex-1 py-2.5 rounded-sm border border-[#B8860B] text-[#B8860B] hover:bg-amber-50 text-xs font-semibold uppercase tracking-wider transition duration-300">
+                            <span x-text="copiedPromo === selectedBadge?.promo_code ? '✓ Kupon Tersalin!' : 'Salin Kupon: ' + (selectedBadge?.promo_code || '')"></span>
+                        </button>
+                        <button type="button" @click="perkModalOpen = false"
+                                class="flex-1 py-2.5 rounded-sm bg-[#1A1A1A] hover:bg-[#B8860B] text-white text-xs font-semibold uppercase tracking-wider transition duration-300">
+                            Tutup
+                        </button>
+                    </div>
+
                 </div>
             </div>
 

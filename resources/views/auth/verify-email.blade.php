@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verifikasi Email — Itihasa</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/user.css', 'resources/js/user.js'])
+</head>
+<body class="min-h-screen bg-itihasa-cream text-itihasa-charcoal font-sans antialiased flex flex-col">
+
+    <header class="w-full bg-white border-b border-itihasa-border/80">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+            <a href="{{ route('user.home') }}" class="inline-flex items-center gap-2.5 group">
+                <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa Logo" class="w-10 h-10 rounded-md object-contain">
+                <span class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-itihasa-charcoal">
+                    Itihasa
+                </span>
+            </a>
+
+            <a href="{{ route('user.profile') }}" class="text-xs sm:text-sm font-medium text-itihasa-muted hover:text-itihasa-charcoal transition-colors">
+                Kembali ke Profil
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <div class="w-full max-w-[430px] bg-white rounded-lg border border-itihasa-border/80 shadow-[0_10px_35px_rgba(30,29,27,0.06)] p-7 sm:p-9 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-lg bg-white border border-itihasa-border overflow-hidden flex items-center justify-center">
+                <img src="{{ asset('images/logo-itihasa.png') }}" alt="Itihasa" class="w-full h-full object-contain">
+            </div>
+
+            <h1 class="font-serif text-2xl font-semibold text-itihasa-charcoal">
+                Verifikasi Alamat Email
+            </h1>
+            <p class="text-xs text-itihasa-muted mt-2 leading-relaxed">
+                Kami telah mengirimkan tautan verifikasi ke <strong class="text-itihasa-charcoal">{{ auth()->user()->email }}</strong>. Silakan periksa kotak masuk atau folder spam Anda.
+            </p>
+
+            @if(session('success'))
+                <div class="mt-4 p-3 rounded-lg bg-emerald-50 text-emerald-900 text-xs font-medium border border-emerald-200 text-left">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="mt-4 p-3 rounded-lg bg-rose-50 text-itihasa-terracotta text-xs font-medium border border-rose-200 text-left">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            <form action="{{ route('verification.send') }}" method="POST" class="mt-6">
+                @csrf
+                <button
+                    type="submit"
+                    class="w-full py-2.5 px-5 bg-itihasa-terracotta hover:bg-itihasa-terracotta-hover text-white text-sm font-semibold rounded-lg shadow-xs transition-all duration-200 cursor-pointer"
+                >
+                    Kirim Ulang Tautan Verifikasi
+                </button>
+            </form>
+        </div>
+    </main>
+
+</body>
+</html>

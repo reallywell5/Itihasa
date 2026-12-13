@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Museum;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 
 class UserWebController extends Controller
 {
@@ -52,11 +54,11 @@ class UserWebController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|in:super_admin,admin,staff',
-            'museum_id' => 'nullable|exists:museums,id',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'role' => ['required', 'in:super_admin,admin,staff'],
+            'museum_id' => ['nullable', 'exists:museums,id'],
         ]);
 
         if (in_array($data['role'], ['admin', 'staff']) && empty($data['museum_id'])) {
@@ -71,7 +73,15 @@ class UserWebController extends Controller
 
         $data['password'] = bcrypt($data['password']);
 
-        User::create($data);
+        $created = User::create($data);
+
+        AuditLog::record(
+            'user.created',
+            "Menambahkan akun {$created->name} ({$created->email}) dengan role {$created->role}.",
+            'User',
+            $created->id,
+            ['role' => $created->role, 'museum_id' => $created->museum_id]
+        );
 
         return redirect()
             ->route('users.index')
@@ -100,11 +110,11 @@ class UserWebController extends Controller
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
-            'password' => 'nullable|string|min:8|confirmed',
-            'role' => 'required|in:super_admin,admin,staff,visitor',
-            'museum_id' => 'nullable|exists:museums,id',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
+            'password' => ['nullable', 'confirmed', Password::min(8)->letters()->numbers()],
+            'role' => ['required', 'in:super_admin,admin,staff,visitor'],
+            'museum_id' => ['nullable', 'exists:museums,id'],
         ]);
 
         // Cegah super admin mengubah role dirinya sendiri jadi bukan super_admin
@@ -130,7 +140,16 @@ class UserWebController extends Controller
             $data['password'] = bcrypt($data['password']);
         }
 
+        $oldRole = $user->role;
         $user->update($data);
+
+        AuditLog::record(
+            'user.updated',
+            "Memperbarui akun {$user->name} ({$user->email}), role: {$oldRole} -> {$user->role}.",
+            'User',
+            $user->id,
+            ['from_role' => $oldRole, 'to_role' => $user->role, 'museum_id' => $user->museum_id]
+        );
 
         return redirect()
             ->route('users.index')
@@ -157,7 +176,20 @@ class UserWebController extends Controller
             }
         }
 
+        $deletedId = $user->id;
+        $deletedName = $user->name;
+        $deletedEmail = $user->email;
+        $deletedRole = $user->role;
+
         $user->delete();
+
+        AuditLog::record(
+            'user.deleted',
+            "Menghapus akun {$deletedName} ({$deletedEmail}, role {$deletedRole}).",
+            'User',
+            $deletedId,
+            ['role' => $deletedRole]
+        );
 
         return redirect()
             ->route('users.index')

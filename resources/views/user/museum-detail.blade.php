@@ -142,13 +142,21 @@
                     {{ $museum->name }}
                 </h1>
 
-                <p class="text-xs sm:text-sm text-neutral-200/90 mt-2 flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-[#C59B27] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
-                    </svg>
-                    <span>{{ $museum->address }}</span>
-                </p>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <p class="text-xs sm:text-sm text-neutral-200/90 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-[#C59B27] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+                        </svg>
+                        <span>{{ $museum->address }}</span>
+                    </p>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode(trim($museum->name . ' ' . $museum->address)) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-white border border-white/20 backdrop-blur-xs transition">
+                        <span>Buka di Google Maps</span>
+                    </a>
+                </div>
             </div>
 
             {{-- SLIDE DOTS --}}
@@ -220,11 +228,14 @@
                             @php
                                 $isWishlisted = $museum->wishlists->contains('user_id', auth()->id());
                             @endphp
-                            <form action="{{ route('user.wishlist.store', $museum->id) }}" method="POST">
+                            <form action="{{ route('user.wishlist.store', $museum->id) }}" method="POST" data-wishlist-form>
                                 @csrf
                                 <button type="submit"
+                                        data-loading-icon-only
+                                        data-active-class="bg-white border-red-200 text-red-600"
+                                        data-inactive-class="bg-[#F8F7F4] border-neutral-200 text-[#1A1A1A] hover:border-red-500 hover:text-red-600"
                                         title="Simpan ke Wishlist"
-                                        class="w-10 h-10 rounded-sm flex items-center justify-center border transition duration-300 {{ $isWishlisted ? 'bg-[#8C3B2B] border-[#8C3B2B] text-white' : 'bg-[#F8F7F4] border-neutral-200 text-[#1A1A1A] hover:border-[#8C3B2B] hover:text-[#8C3B2B]' }}">
+                                        class="w-10 h-10 rounded-sm flex items-center justify-center text-base border transition duration-300 cursor-pointer {{ $isWishlisted ? 'bg-white border-red-200 text-red-600' : 'bg-[#F8F7F4] border-neutral-200 text-[#1A1A1A] hover:border-red-500 hover:text-red-600' }}">
                                     {{ $isWishlisted ? '♥' : '♡' }}
                                 </button>
                             </form>
@@ -330,19 +341,15 @@
                 </div>
 
                 @php
-                    $allReviews = $allReviews ?? ($museum->relationLoaded('reviews')
-                        ? $museum->reviews->filter(fn ($r) => ! $r->is_hidden)
-                        : $museum->reviews()->where('is_hidden', false)->with('user')->latest()->get());
-                    $totalReviews = $allReviews->count();
-                    $avgRating = $totalReviews ? round($allReviews->avg('rating'), 1) : 0;
-                    $ratingCounts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
-                    foreach ($allReviews as $r) {
-                        $ratingCounts[$r->rating] = ($ratingCounts[$r->rating] ?? 0) + 1;
-                    }
+                    $totalReviews = $totalReviews ?? ($allReviews instanceof \Illuminate\Pagination\AbstractPaginator ? $allReviews->total() : $allReviews->count());
+                    $avgRating = $avgRating ?? ($totalReviews ? round($museum->reviews->where('is_hidden', false)->avg('rating'), 1) : 0);
+                    $ratingCounts = $ratingCounts ?? [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+                    $ratingFilter = $ratingFilter ?? null;
+                    $reviewSort = $reviewSort ?? 'terbaru';
                 @endphp
 
                 {{-- RATING SUMMARY --}}
-                <div class="flex flex-col sm:flex-row gap-8 items-start sm:items-center bg-[#F8F7F4] border border-neutral-200 rounded-sm p-6 mb-8">
+                <div id="ulasan" class="flex flex-col sm:flex-row gap-8 items-start sm:items-center bg-[#F8F7F4] border border-neutral-200 rounded-sm p-6 mb-6">
                     <div class="text-center shrink-0 sm:pr-6 sm:border-r sm:border-neutral-200">
                         <p class="font-serif text-5xl font-semibold text-[#1A1A1A]">{{ number_format($avgRating, 1) }}</p>
                         <div class="mt-1">
@@ -367,6 +374,39 @@
                         @endfor
                     </div>
                 </div>
+
+                {{-- FILTER RATING & SORTIR ULASAN --}}
+                @if($totalReviews > 0)
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-6 border-b border-neutral-200">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <a href="{{ route('museum.detail', ['museum' => $museum->id, 'review_sort' => $reviewSort]) }}#ulasan"
+                               class="px-3 py-1.5 rounded-sm text-xs font-medium border transition {{ $ratingFilter === null ? 'bg-[#1A1A1A] text-white border-[#1A1A1A]' : 'bg-white text-[#5A5A5A] border-neutral-200 hover:border-[#B8860B]' }}">
+                                Semua ({{ $totalReviews }})
+                            </a>
+                            @for ($star = 5; $star >= 1; $star--)
+                                <a href="{{ route('museum.detail', ['museum' => $museum->id, 'rating' => $star, 'review_sort' => $reviewSort]) }}#ulasan"
+                                   class="px-2.5 py-1.5 rounded-sm text-xs font-medium border transition {{ $ratingFilter === $star ? 'bg-[#8C3B2B] text-white border-[#8C3B2B]' : 'bg-white text-[#5A5A5A] border-neutral-200 hover:border-[#B8860B]' }}">
+                                    {{ $star }} ★ ({{ $ratingCounts[$star] ?? 0 }})
+                                </a>
+                            @endfor
+                        </div>
+
+                        <form method="GET" action="{{ route('museum.detail', $museum->id) }}#ulasan" class="flex items-center gap-2 shrink-0">
+                            @if($ratingFilter !== null)
+                                <input type="hidden" name="rating" value="{{ $ratingFilter }}">
+                            @endif
+                            <label for="review_sort" class="text-xs text-[#5A5A5A]">Urutkan:</label>
+                            <select id="review_sort"
+                                    name="review_sort"
+                                    onchange="this.form.submit()"
+                                    class="px-2.5 py-1.5 rounded-sm border border-neutral-200 bg-white text-xs text-[#1A1A1A] focus:outline-none focus:border-[#B8860B]">
+                                <option value="terbaru" {{ $reviewSort === 'terbaru' ? 'selected' : '' }}>Terbaru</option>
+                                <option value="rating_tertinggi" {{ $reviewSort === 'rating_tertinggi' ? 'selected' : '' }}>Rating Tertinggi</option>
+                                <option value="rating_terendah" {{ $reviewSort === 'rating_terendah' ? 'selected' : '' }}>Rating Terendah</option>
+                            </select>
+                        </form>
+                    </div>
+                @endif
 
                 <div class="divide-y divide-neutral-200">
                     @forelse ($allReviews as $review)
@@ -507,9 +547,17 @@
 
                         </div>
                     @empty
-                        <p class="text-[#5A5A5A] text-sm text-center py-6">Belum ada ulasan untuk museum ini.</p>
+                        <p class="text-[#5A5A5A] text-sm text-center py-6">
+                            {{ $ratingFilter !== null ? 'Belum ada ulasan dengan rating ' . $ratingFilter . ' bintang.' : 'Belum ada ulasan untuk museum ini.' }}
+                        </p>
                     @endforelse
                 </div>
+
+                @if(method_exists($allReviews, 'hasPages') && $allReviews->hasPages())
+                    <div class="mt-6 pt-5 border-t border-neutral-200">
+                        {{ $allReviews->fragment('ulasan')->links() }}
+                    </div>
+                @endif
 
                 @auth
                     @php
@@ -718,12 +766,14 @@
                                         </p>
 
                                         <div class="flex items-center gap-2 mt-2 text-[11px] text-[#5A5A5A] flex-wrap">
-                                            <span class="font-semibold text-[#1A1A1A] bg-white px-2 py-0.5 rounded-sm border border-neutral-200">
-                                                {{ $nearby->trail_distance }}
-                                            </span>
-                                            <span>•</span>
-                                            <span>Est. {{ $nearby->trail_time }}</span>
-                                            <span>•</span>
+                                            @if($nearby->trail_distance)
+                                                <span class="font-semibold text-[#1A1A1A] bg-white px-2 py-0.5 rounded-sm border border-neutral-200">
+                                                    {{ $nearby->trail_distance }}
+                                                </span>
+                                                <span>•</span>
+                                                <span>Est. {{ $nearby->trail_time }}</span>
+                                                <span>•</span>
+                                            @endif
                                             <span class="font-semibold text-[#8C3B2B]">
                                                 @if($lowestNearbyPrice !== null && $lowestNearbyPrice > 0)
                                                     Rp {{ number_format($lowestNearbyPrice, 0, ',', '.') }}
@@ -905,7 +955,7 @@
                 </div>
 
                 {{-- FASILITAS --}}
-                <div class="bg-white rounded-sm border border-neutral-200 p-6">
+                <div class="bg-white rounded-lg border border-neutral-200 p-6">
                     <h3 class="font-serif text-lg font-semibold text-[#1A1A1A] mb-4 pb-3 border-b border-neutral-200">
                         Fasilitas Pengunjung
                     </h3>
@@ -929,6 +979,37 @@
 
     </div>
 
+</div>
+
+{{-- MOBILE STICKY BOTTOM RESERVATION BAR --}}
+<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-[10px] uppercase tracking-wider text-[#5A5A5A] font-medium">Mulai dari</p>
+            <p class="text-lg font-semibold text-[#1A1A1A] leading-tight truncate">
+                @if($lowestDetailPrice !== null && $lowestDetailPrice > 0)
+                    Rp {{ number_format($lowestDetailPrice, 0, ',', '.') }}
+                @else
+                    <span class="text-emerald-700">Gratis</span>
+                @endif
+            </p>
+        </div>
+
+        @if($museum->isUnderRenovation())
+            <span class="px-4 py-2.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold shrink-0">
+                Sedang Renovasi
+            </span>
+        @elseif($museum->isInactive())
+            <span class="px-4 py-2.5 rounded-md bg-rose-50 border border-rose-200 text-[#8C3B2B] text-xs font-semibold shrink-0">
+                Tidak Tersedia
+            </span>
+        @else
+            <a href="{{ route('user.booking', $museum->id) }}"
+               class="px-5 py-2.5 rounded-md bg-[#8C3B2B] hover:bg-[#732F21] text-white text-xs font-semibold tracking-wide transition shadow-sm shrink-0">
+                Pesan Tiket →
+            </a>
+        @endif
+    </div>
 </div>
 
 @endsection

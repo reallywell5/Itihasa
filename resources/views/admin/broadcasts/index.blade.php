@@ -78,18 +78,13 @@
                 Pengumuman
             </h1>
             <p class="text-xs text-slate-500 mt-0.5">
-                Kirim pengumuman atau instruksi penting kepada admin museum dan petugas loket.
+                Kirim pengumuman atau instruksi operasional kepada admin museum dan petugas gate.
             </p>
-            <div class="flex items-center gap-2 mt-2 text-xs">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                    Total: {{ $broadcasts->total() }} Pengumuman
-                </span>
-            </div>
         </div>
 
         <div class="flex items-center gap-2">
             <button type="button" @click="openCreateModal = true"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs shadow-xs transition shrink-0">
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl {{ auth()->user()->isSuperAdmin() ? 'bg-[#6d28d9] hover:bg-[#5b21b6]' : 'bg-[#1e3a8a] hover:bg-[#172554]' }} text-white font-semibold text-xs shadow-xs transition shrink-0">
                 <span>+ Buat Pengumuman</span>
             </button>
         </div>
@@ -114,12 +109,11 @@
     @endif
 
     {{-- BROADCAST LIST TABLE --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800">
                 Daftar Broadcast Terbit
             </h2>
-            <span class="text-xs text-slate-400">Total: {{ $broadcasts->total() }} pengumuman</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -156,7 +150,7 @@
                                     };
                                 @endphp
                                 <div>
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-blue-50 text-blue-900 border border-blue-200">
                                         {{ $catLabel }}
                                     </span>
                                 </div>
@@ -276,11 +270,11 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
          x-transition.opacity
          style="display: none;">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100"
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200"
              @click.outside="openCreateModal = false">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-800">
-                    Terbitkan Pengumuman Resmi Super Admin
+                    Terbitkan Pengumuman
                 </h3>
                 <button type="button" @click="openCreateModal = false" class="text-slate-400 hover:text-slate-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -300,113 +294,67 @@
                     </div>
                 @endif
 
-                {{-- TEMPLATE CEPAT SKENARIO SUPER ADMIN --}}
-                <div class="p-3 bg-purple-50/60 border border-purple-200/80 rounded-xl space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-purple-900">Template Cepat Skenario Internal:</span>
-                        <span class="text-[10px] text-purple-600">Klik untuk isi otomatis</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-left">
-                        <button type="button" @click="applyPreset('1d_maintenance')"
-                                class="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-[10px] font-bold text-left transition flex items-center gap-1.5">
-                            <span>⚙️</span>
-                            <span class="truncate">1.d Maintenance Server (+3 Jam)</span>
-                        </button>
-                        <button type="button" @click="applyPreset('2_sop_kebijakan')"
-                                class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-900 text-[10px] font-bold text-left transition flex items-center gap-1.5">
-                            <span>📜</span>
-                            <span class="truncate">2. SOP Platform (Permanen)</span>
-                        </button>
-                        <button type="button" @click="applyPreset('darurat_gate')"
-                                class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-900 text-[10px] font-bold text-left transition flex items-center gap-1.5">
-                            <span>🚨</span>
-                            <span class="truncate">Darurat Gate Manual (+2 Jam)</span>
-                        </button>
-                    </div>
-                </div>
-
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Judul Pengumuman</label>
-                    <input type="text" name="title" x-model="title" required placeholder="Cth: Penyesuaian SOP Tiket Libur Lebaran"
-                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-purple-600 focus:outline-none">
+                    <input type="text" name="title" x-model="title" required placeholder="Cth: Penyesuaian Operasional Libur Nasional"
+                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Isi Instruksi / Pesan</label>
-                    <textarea name="message" rows="3" x-model="message" required placeholder="Tuliskan detail instruksi operasional yang harus dipatuhi..."
-                              class="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed focus:ring-2 focus:ring-purple-600 focus:outline-none"></textarea>
+                    <textarea name="message" rows="3" x-model="message" required placeholder="Tuliskan detail instruksi atau pengumuman..."
+                              class="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
-                        <select name="category" x-model="category" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-purple-600">
+                        <select name="category" x-model="category" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
                             <option value="umum">Umum</option>
                             <option value="operasional">Operasional</option>
                             <option value="kebijakan">Kebijakan</option>
-                            <option value="pemeliharaan">Pemeliharaan Sistem</option>
-                            <option value="tiket">Info Tiket</option>
+                            <option value="pemeliharaan">Pemeliharaan</option>
+                            <option value="tiket">Tiket</option>
                             <option value="darurat">Darurat</option>
                         </select>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Urgensi</label>
-                        <select name="urgency" x-model="urgency" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-purple-600">
+                        <select name="urgency" x-model="urgency" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
                             <option value="info">Info Standar (Biru)</option>
-                            <option value="warning">Peringatan Penting (Kuning)</option>
-                            <option value="danger">Kritis / Mendesak (Merah)</option>
-                            <option value="success">Kabar Baik / Sukses (Hijau)</option>
+                            <option value="warning">Peringatan (Kuning)</option>
+                            <option value="danger">Mendesak (Merah)</option>
+                            <option value="success">Sukses (Hijau)</option>
                         </select>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Bentuk Tampilan</label>
-                        <select name="display_type" x-model="display_type" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-purple-600">
-                            <option value="bell">🔔 Bell Notifikasi Saja</option>
-                            <option value="banner">📢 Banner Atas Halaman</option>
-                            <option value="popup">🪟 Modal Pop-up (Penting)</option>
+                        <select name="display_type" x-model="display_type" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                            <option value="bell">Notifikasi Saja</option>
+                            <option value="banner">Banner Atas</option>
+                            <option value="popup">Pop-up Dialog</option>
                         </select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Target Penerima Internal</label>
-                    <select name="target_role" x-model="target_role" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-purple-600">
-                        <option value="all">Seluruh Tim Operasional (Admin Museum + Petugas Gate)</option>
-                        <option value="admin">Khusus Admin Museum</option>
-                        <option value="staff">Khusus Petugas Gate</option>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Target Penerima</label>
+                    <select name="target_role" x-model="target_role" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                        <option value="all">Semua Tim Operasional</option>
+                        <option value="admin">Admin Museum Saja</option>
+                        <option value="staff">Petugas Gate Saja</option>
                     </select>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="text-xs font-bold text-slate-700">Masa Berlaku (Jam Batas Kedaluwarsa)</label>
-                        <span class="text-[10px] text-slate-400">Kosong = Tayang Permanen</span>
+                        <label class="text-xs font-bold text-slate-700">Masa Berlaku (Jam Kedaluwarsa)</label>
+                        <span class="text-[10px] text-slate-400">Kosong = Permanen</span>
                     </div>
                     <input type="datetime-local" name="expires_at" x-model="expires_at"
-                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-purple-600 focus:outline-none">
-
-                    {{-- QUICK TIME CHIPS --}}
-                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                        <span class="text-[10px] text-slate-500 font-semibold mr-0.5">Pilihan Jam Cepat:</span>
-                        <button type="button" @click="setQuickTime('plus2')"
-                                class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
-                            +2 Jam dari Sekarang
-                        </button>
-                        <button type="button" @click="setQuickTime('malam')"
-                                class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
-                            Malam Ini (s/d 03:00 Subuh)
-                        </button>
-                        <button type="button" @click="setQuickTime('today_end')"
-                                class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">
-                            Akhir Hari (23:59)
-                        </button>
-                        <button type="button" @click="setQuickTime('permanent')"
-                                class="px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 text-[10px] font-semibold transition">
-                            Kosongkan (Permanen)
-                        </button>
-                    </div>
+                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none">
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
@@ -415,10 +363,13 @@
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition">
+                            class="px-5 py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white font-bold text-xs shadow-xs transition">
                         Terbitkan Sekarang
                     </button>
                 </div>
+            </form>
+        </div>
+    </div>
             </form>
         </div>
     </div>

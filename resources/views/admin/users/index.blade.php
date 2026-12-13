@@ -14,24 +14,10 @@
             <p class="text-xs text-slate-500 mt-0.5">
                 Kelola akun pengguna, admin museum, dan petugas loket.
             </p>
-            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                    Total: {{ $totalUsers ?? (method_exists($users, 'total') ? $users->total() : count($users)) }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-semibold text-[11px]">
-                    Super Admin: {{ $totalSuperAdmin ?? 0 }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
-                    Admin Museum: {{ $totalAdmin ?? 0 }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                    Petugas: {{ $totalStaff ?? 0 }}
-                </span>
-            </div>
         </div>
 
         <a href="{{ route('users.create') }}"
-           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-xs transition shrink-0">
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-semibold shadow-xs transition shrink-0">
             <span>+ Tambah Akun</span>
         </a>
     </div>
@@ -52,10 +38,10 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari nama atau email..."
-                    class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-purple-600"
+                    class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]"
                 >
 
-                <select name="role" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
+                <select name="role" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                     <option value="">Semua Role</option>
                     <option value="super_admin" {{ request('role') == 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                     <option value="admin" {{ request('role') == 'admin' ? 'selected' : '' }}>Admin Museum</option>
@@ -64,7 +50,7 @@
                 </select>
 
                 <button type="submit"
-                        class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">
+                        class="px-4 py-1.5 rounded-lg bg-[#6d28d9] text-white text-xs font-semibold hover:bg-[#5b21b6] transition">
                     Filter
                 </button>
 

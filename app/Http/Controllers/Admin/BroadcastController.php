@@ -51,7 +51,7 @@ class BroadcastController extends Controller
             ->count();
         $totalCount = Broadcast::where('museum_id', $user->museum_id)->count();
 
-        return view('admin.museum-broadcasts.index', compact(
+        return view('admin.broadcasts.index', compact(
             'broadcasts',
             'isSuperAdmin',
             'user',
@@ -69,11 +69,7 @@ class BroadcastController extends Controller
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
 
-        if ($isSuperAdmin) {
-            return view('admin.broadcasts.create', compact('isSuperAdmin', 'user'));
-        }
-
-        return view('admin.museum-broadcasts.create', compact('isSuperAdmin', 'user'));
+        return view('admin.broadcasts.create', compact('isSuperAdmin', 'user'));
     }
 
     /**
@@ -159,11 +155,7 @@ class BroadcastController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk mengubah pengumuman ini.');
         }
 
-        if ($isSuperAdmin) {
-            return view('admin.broadcasts.edit', compact('broadcast', 'isSuperAdmin', 'user'));
-        }
-
-        return view('admin.museum-broadcasts.edit', compact('broadcast', 'isSuperAdmin', 'user'));
+        return view('admin.broadcasts.edit', compact('broadcast', 'isSuperAdmin', 'user'));
     }
 
     /**
