@@ -15,41 +15,6 @@
         </p>
     </div>
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Tamu</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalVisitors }}
-            </h2>
-            <p class="text-[10px] text-emerald-600 font-semibold mt-0.5">Semua kategori</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-blue-600 uppercase">Dewasa</p>
-            <h2 class="text-2xl font-extrabold text-blue-700 mt-1">
-                {{ $adultCount }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Tiket reguler</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Pelajar / Mahasiswa</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $studentCount }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Tiket edukasi</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-purple-600 uppercase">Anak-anak</p>
-            <h2 class="text-2xl font-extrabold text-purple-700 mt-1">
-                {{ $childCount }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Tiket anak</p>
-        </div>
-    </div>
-
     {{-- TABLE --}}
     <div x-data="{ search: '' }" class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
         <div class="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

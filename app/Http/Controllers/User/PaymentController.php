@@ -37,6 +37,40 @@ class PaymentController extends Controller
             abort(403);
         }
 
+        // Cegah duplikasi transaksi: jika booking sudah lunas, langsung arahkan ke detail transaksi
+        $existingPaid = Transaction::where('booking_id', $booking->id)
+            ->where('payment_status', 'paid')
+            ->latest()
+            ->first();
+
+        if ($existingPaid) {
+            return redirect()
+                ->route('user.transaction.show', $existingPaid->id)
+                ->with('swal_info', 'Pemesanan ini sudah memiliki transaksi lunas.');
+        }
+
+        // Jika sudah ada transaksi pending yang masih berlaku, gunakan kembali transaksi tersebut
+        $existingPending = Transaction::where('booking_id', $booking->id)
+            ->where('payment_status', 'pending')
+            ->where(function ($q) {
+                $q->whereNull('expired_at')
+                    ->orWhere('expired_at', '>', now());
+            })
+            ->latest()
+            ->first();
+
+        if ($existingPending) {
+            $existingPending->update([
+                'payment_method' => $request->payment_method,
+            ]);
+
+            $this->syncPaymentStatus($existingPending, 'pending');
+
+            return redirect()
+                ->route('user.payment.show3', $existingPending->id)
+                ->with('success', 'Melanjutkan transaksi pembayaran yang sedang berlangsung.');
+        }
+
         $transaction = Transaction::create([
             'booking_id' => $booking->id,
             'invoice_code' => 'ITH-'.strtoupper(uniqid()),

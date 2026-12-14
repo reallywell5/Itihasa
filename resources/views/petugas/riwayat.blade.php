@@ -58,16 +58,12 @@
            class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request('status') === 'failed' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
             ✕ Gagal
         </a>
-        <a href="{{ route('petugas.riwayat', ['incident_only' => 1]) }}"
-           class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ request('incident_only') ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-            Catatan / Insiden Gate
-        </a>
     </div>
 
     {{-- LOG TABLE --}}
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100">
-            <h2 class="text-sm font-bold text-slate-800">Daftar Aktivitas Scan & Gate Incident</h2>
+            <h2 class="text-sm font-bold text-slate-800">Daftar Aktivitas Scan</h2>
             <p class="text-xs text-slate-400 mt-0.5">Diurutkan berdasarkan waktu pemindaian terbaru.</p>
         </div>
 
@@ -78,7 +74,7 @@
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3">Pengunjung</th>
                         <th class="px-4 py-3">Kode Input</th>
-                        <th class="px-4 py-3">Keterangan & Catatan Gate</th>
+                        <th class="px-4 py-3">Keterangan</th>
                         <th class="px-4 py-3">Petugas</th>
                         <th class="px-4 py-3 text-right">Waktu</th>
                     </tr>
@@ -108,16 +104,6 @@
                             </td>
                             <td class="px-4 py-3 text-slate-500 max-w-sm">
                                 <p class="leading-relaxed">{{ $scan->message }}</p>
-                                @if($scan->gate_incident_tag || $scan->gate_notes)
-                                    <div class="mt-1.5 p-2 bg-blue-50/70 border border-blue-200 rounded-lg text-[11px] text-blue-900">
-                                        @if($scan->gate_incident_tag)
-                                            <span class="font-bold block text-[10px] text-blue-800 mb-0.5">{{ $scan->gate_incident_tag }}</span>
-                                        @endif
-                                        @if($scan->gate_notes)
-                                            <span class="text-slate-600 italic">"{{ $scan->gate_notes }}"</span>
-                                        @endif
-                                    </div>
-                                @endif
                             </td>
                             <td class="px-4 py-3 text-slate-600 whitespace-nowrap">
                                 {{ $scan->petugas->name ?? '-' }}

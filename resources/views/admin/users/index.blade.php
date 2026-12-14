@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna & Admin')
+@section('title', 'Pengguna & Admin')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-5">
+<div class="max-w-7xl mx-auto space-y-4">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-purple-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Daftar Pengguna & Admin
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Pengguna & Admin
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Daftarkan akun Admin untuk masing-masing museum, atur staf petugas lapangan, serta pantau seluruh akun pengguna terdaftar.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kelola akun pengguna, admin museum, dan petugas loket.
             </p>
         </div>
 
         <a href="{{ route('users.create') }}"
-           class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold shadow hover:bg-purple-700 transition shrink-0">
-            <span>+ Tambah Akun Baru</span>
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-semibold shadow-xs transition shrink-0">
+            <span>+ Tambah Akun</span>
         </a>
     </div>
 
@@ -29,43 +29,8 @@
         </div>
     @endif
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Akun</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalUsers ?? (method_exists($users, 'total') ? $users->total() : count($users)) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Semua peran sistem</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-purple-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-purple-600 uppercase">Super Admin</p>
-            <h2 class="text-2xl font-extrabold text-purple-700 mt-1">
-                {{ $totalSuperAdmin ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-purple-400 mt-0.5">Pusat kontrol</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-blue-600 uppercase">Admin Museum</p>
-            <h2 class="text-2xl font-extrabold text-blue-700 mt-1">
-                {{ $totalAdmin ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Penanggung jawab</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Petugas Scan</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $totalStaff ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Staf gate operasional</p>
-        </div>
-    </div>
-
     {{-- SEARCH & FILTER BAR --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-3.5 border-b border-slate-100">
             <form method="GET" action="{{ route('users.index') }}" class="flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -73,10 +38,10 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari nama atau email..."
-                    class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-purple-600"
+                    class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]"
                 >
 
-                <select name="role" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs">
+                <select name="role" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                     <option value="">Semua Role</option>
                     <option value="super_admin" {{ request('role') == 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                     <option value="admin" {{ request('role') == 'admin' ? 'selected' : '' }}>Admin Museum</option>
@@ -85,7 +50,7 @@
                 </select>
 
                 <button type="submit"
-                        class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">
+                        class="px-4 py-1.5 rounded-lg bg-[#6d28d9] text-white text-xs font-semibold hover:bg-[#5b21b6] transition">
                     Filter
                 </button>
 

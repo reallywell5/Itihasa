@@ -6,18 +6,18 @@
 <div class="max-w-7xl mx-auto space-y-5" x-data="{ isClosed: true }">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl font-bold text-slate-800">
                 Kalender Hari Libur Khusus & Kuota Dinamis
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Tandai tanggal libur mendadak (renovasi/acara internal) agar terkunci dari sistem booking online, atau atur kuota khusus untuk musim liburan.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Atur hari libur khusus atau penyesuaian kuota slot untuk tanggal tertentu.
             </p>
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-bold">
+            <span class="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold">
                 Total: {{ $specialDates->total() }} Tanggal Khusus
             </span>
         </div>
@@ -110,7 +110,7 @@
                 </div>
 
                 <button type="submit"
-                        class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">
+                        class="w-full py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-bold transition shadow-xs">
                     Simpan Jadwal Khusus
                 </button>
             </form>

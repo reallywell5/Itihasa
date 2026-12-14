@@ -46,4 +46,3 @@ class DailyScanSummary extends Model
         return $this->belongsTo(User::class, 'scanned_by');
     }
 }
-

@@ -173,6 +173,9 @@ Bagian ini merinci audit teknis mendalam terhadap seluruh kodingan yang ada di d
 4. **[SELESAI DIPERBAIKI] Pembersihan File Kosong Tak Terpakai**
    - **Status**: ✅ **Tuntas Diperbaiki**
    - **Tindakan**: Berkas kosong 0-byte `app/Http/Controllers/Auth/QRCodeController.php` telah dihapus.
+5. **[SELESAI DIPERBAIKI] Validasi `display_type` Wajib (*Required*) pada Broadcast Resmi Memutus Kompatibilitas Pembuatan Pengumuman Legacy / API**
+   - **Status**: ✅ **Tuntas Diperbaiki**
+   - **Tindakan**: Aturan validasi pada [`app/Http/Controllers/Admin/BroadcastController.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/app/Http/Controllers/Admin/BroadcastController.php) diubah menjadi `nullable|in:bell,banner,popup` dengan fallback otomatis ke `'bell'` jika field kosong (`$validated['display_type'] = $validated['display_type'] ?? 'bell'`). Dengan perbaikan ini, form broadcast maupun pemanggilan API legacy tanpa parameter `display_type` tetap dapat diproses lancar dan tersimpan sebagai notifikasi bell standar tanpa memicu error validasi.
 
 ---
 
@@ -192,6 +195,9 @@ Bagian ini merinci audit teknis mendalam terhadap seluruh kodingan yang ada di d
 5. **[SELESAI DIPERBAIKI] Akumulasi Jumlah Pengunjung pada KPI Dashboard Admin Museum**
    - **Status**: ✅ **Tuntas Diperbaiki**
    - **Tindakan**: Diperbaiki kalkulasi pengunjung check-in di [`DashboardWebController.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/app/Http/Controllers/Admin/DashboardWebController.php) dengan menjumlahkan `scanned_pax` (`sum(COALESCE(NULLIF(scanned_pax, 0), 1))`) sehingga pemindaian tiket rombongan atau tiket loket tercatat sesuai jumlah orang yang sebenarnya, bukan hanya 1 transaksi.
+6. **[SELESAI DIPERBAIKI] Fatal Crash Pemanggilan `QrCode::create()` pada Kasir Loket Walk-in (`posStore`)**
+   - **Status**: ✅ **Tuntas Diperbaiki**
+   - **Tindakan**: Menghapus pemanggilan residual `QrCode::create([...])` pada [`app/Http/Controllers/Admin/TransactionWebController.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/app/Http/Controllers/Admin/TransactionWebController.php#L307). Di arsitektur Itihasa terbaru, tabel database `qr_codes` telah dihapus karena QR code tiket digenerate secara dinamis (*on-the-fly*) langsung dari `invoice_code`. Penghapusan ini menyelesaikan fatal error `BadMethodCallException` dan menjamin penjualan tiket langsung di loket fisik (POS walk-in) berjalan 100% mulus.
 
 ---
 
@@ -259,6 +265,9 @@ Bagian ini merinci audit teknis mendalam terhadap seluruh kodingan yang ada di d
        4. **Status Filter Aktif & Dismiss Individual**: Menampilkan chip filter aktif dengan tombol `✕` untuk menghapus filter satu per satu atau reset semua.
        5. **Feedback Hasil Pencarian Dinamis & Empty State**: Judul bagian otomatis menampilkan kata kunci yang dicari, dan menampilkan kartu ilustrasi bersahabat jika tidak ada hasil yang cocok.
      - **File Terkait**: [`resources/views/user/home.blade.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/resources/views/user/home.blade.php).
+8. **[SELESAI DIPERBAIKI] Penanganan Payload Data Manifes Anggota saat Dikirimkan Klien pada Reservasi Rombongan**
+   - **Status**: ✅ **Tuntas Diperbaiki**
+   - **Tindakan**: Memperbarui [`app/Http/Controllers/User/BookingController.php:209`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/app/Http/Controllers/User/BookingController.php#L209). Pemesanan rombongan tetap menganut UX efisien (cukup 1 nama penanggung jawab tanpa memaksa input 30 nama). Namun jika ada klien/mobile app yang mengirimkan data anggota manifes (`$request->input('manifest')`), sistem kini menangkap dan menyimpannya secara elegan ke database, bukan lagi meng-hardcode `'manifest' => null`. Serta memastikan sinkronisasi gelar tier level 1 paspor (*Perintis Budaya*) dan badge resmi *PASPOR BUDAYA NUSANTARA* pada [`app/Services/PassportBadgeService.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/app/Services/PassportBadgeService.php) & [`resources/views/user/profile.blade.php`](file:///c:/Users/medfa/OneDrive/Dokumen/Repo/Proyek%201/Itihasa/resources/views/user/profile.blade.php).
 
 ---
 
@@ -318,17 +327,42 @@ Daftar fitur lengkap yang harus dibangun untuk menyempurnakan aplikasi Itihasa m
 
 ---
 
-### 🛡️ Prioritas 3: Tata Kelola, Keamanan & Moderasi
+### 🛡️ Prioritas 3: Tata Kelola, Keamanan, Moderasi & Operasional Lanjutan
+
+#### 🏛️ Fitur Lanjutan Khusus Admin Museum:
 8. **Pusat Moderasi Laporan Ulasan (Review Reports Moderation Dashboard)**:
-   - **Tujuan**: Memberikan kendali penuh kepada Super Admin & Admin Museum untuk menjaga etika ulasan publik.
+   - **Tujuan**: Memberikan wewenang penuh kepada Admin Museum untuk menindaklanjuti laporan terhadap ulasan di museumnya.
    - **Fitur**:
-     - Menu daftar laporan ulasan dengan rincian pelapor, ulasan yang dilaporkan, dan alasan pelaporan.
-     - Aksi moderasi: *Abaikan Laporan*, *Sembunyikan Ulasan Sementara*, atau *Hapus Ulasan Permanen*.
-9. **Pembersihan & Refactoring Codebase (Code Cleanliness)**:
-   - Hapus file kosong `app/Http/Controllers/Auth/QRCodeController.php`.
-   - Hapus/refactor controller usang `AboutController.php` dan `SuccessController.php`.
-   - Buat file view yang hilang: `resources/views/admin/broadcasts/create.blade.php` dan `edit.blade.php` agar rute resource RESTful Super Admin utuh.
-   - Perbaiki isolasi museum pada profil petugas loket dan kalkulasi pengunjung berbasis total pax.
+     - Daftar laporan ulasan lengkap dengan identitas pelapor dan alasan pelaporan.
+     - Aksi moderasi: *Abaikan Laporan*, *Sembunyikan Sementara*, atau *Hapus Permanen*.
+     - Super Admin hanya dalam mode pantau (*View-Only*) untuk menjaga isolasi peran.
+9. **Sesi Kunjungan Berbasis Slot Waktu (Time-Slot Capacity)**:
+   - **Tujuan**: Mencegah penumpukan kerumunan (*overcrowding*) di galeri utama, menjaga kenyamanan sirkulasi udara, serta preservasi artefak sensitif.
+   - **Fitur**: Pembagian kuota tiket harian ke dalam beberapa sesi waktu (misal: Sesi Pagi 08.30–11.00 WIB, Sesi Siang 11.30–14.00 WIB, Sesi Sore 14.00–16.30 WIB).
+10. **Pengumuman Darurat Lokal (Local Museum Broadcast)**:
+    - **Tujuan**: Komunikasi langsung dan transparan tanpa perlu pengumuman manual lewat pengeras suara.
+    - **Fitur**: Admin dapat merilis pengumuman resmi tingkat museum (misal: "Ruang Fosil Sayap Barat ditutup sementara untuk kurasi" atau "Pertunjukan Wayang Kulit pukul 14.00 di Plaza Museum") yang otomatis tampil di e-tiket dan detail museum hari itu.
+11. **Kebijakan Pengubahan Jadwal Mandiri (Reschedule Policy Engine)**:
+    - **Tujuan**: Mengurangi beban komplain dan pembatalan sepihak (*refund*) ketika pengunjung mengalami halangan mendadak.
+    - **Fitur**: Admin dapat mengatur aturan reschedule tiket (misal: boleh pindah tanggal maksimal H-1 sebelum kunjungan sebanyak 1 kali).
+
+#### 📷 Fitur Lanjutan Khusus Petugas Gate / Scanner:
+12. **Mode Validasi Massal Rombongan Cepat (Quick Bulk Group Pass) — [ROADMAP & RENCANA PENGEMBANGAN LANJUTAN]**:
+    - **Status Saat Ini**: Ditangguhkan sementara dari antarmuka Web Scanner loket agar antarmuka pemindaian di gerbang masuk tetap sederhana, fokus pada 1 tombol utama (*"Validasi Tiket Sekarang"*), dan tidak membingungkan petugas operasional saat menangani tiket harian biasa.
+    - **Tujuan Utama di Masa Depan**: Mengeliminasi antrean panjang yang mengular di pintu gerbang loket pada jam kedatangan bus study tour atau rombongan instansi besar (30–100 orang).
+    - **Rencana Implementasi Terintegrasi**:
+      1. **Aplikasi Mobile Dedicated Gate Scanner (Flutter / React Native)**:
+         - Diimplementasikan pada aplikasi mobile scanner petugas lapangan dengan dukungan pemindaian berkecepatan tinggi (*continuous burst scan* / barcode hardware PDA).
+      2. **Alur Kerja Khusus Rombongan Bus (Group Batch Pass)**:
+         - Setelah petugas dan guru pendamping menghitung jumlah kepala/siswa secara fisik di depan pintu gerbang, petugas dapat memasukkan identitas penanggung jawab (contoh: *"Ibu Guru Siti / Bus 1 SMPN 1"*).
+         - Tombol 1-klik untuk memverifikasi seluruh sisa pax rombongan secara langsung tanpa harus memasukkan angka berulang-ulang.
+      3. **Integrasi Perangkat Keras Gerbang & Gelang Akses**:
+         - Sinkronisasi otomatis dengan printer gelang tiket (*thermal wristband printer*) atau palang gerbang putar otomatis (*turnstile tripod gate relay*).
+      4. **Audit Trail & Log Akuntabilitas**:
+         - Catatan identitas guru/pendamping otomatis terlampir ke riwayat scan dan masuk ke laporan serah terima shift kerja (*Shift Handover*) petugas yang bertugas saat itu.
+13. **Serah Terima Shift Kerja (Shift Handover & Cash Drawer)**:
+    - **Tujuan**: Menjaga akuntabilitas staf antar-shift dan mencegah selisih hitung uang kas loket fisik.
+    - **Fitur**: Serah terima tugas saat pergantian jam kerja (Shift Pagi ke Shift Siang): verifikasi jumlah pindaian tiket, rekap uang fisik kasir loket, dan pencatatan catatan operasional sebelum petugas logout.
 
 ---
 

@@ -39,134 +39,122 @@
         </div>
     @endif
 
-    {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
-                Dashboard Operasional Petugas
-            </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                Pantau aktivitas scan QR tiket masuk, verifikasi pengunjung, dan riwayat validasi harian.
-            </p>
-        </div>
-
+    {{-- 2 TOMBOL AKSI UTAMA PETUGAS --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <a href="{{ route('petugas.qrcodes.scan') }}"
-           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow hover:bg-emerald-700 transition shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-            <span>Buka Kamera Scanner</span>
+           class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-5 shadow-xs transition flex items-center justify-between gap-4">
+            <div>
+                <p class="text-sm sm:text-base font-bold">Scan QR Tiket Masuk</p>
+                <p class="text-xs text-emerald-100 mt-0.5">Pindai tiket pengunjung di gerbang masuk</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+            </div>
+        </a>
+
+        <a href="{{ route('petugas.validasi') }}"
+           class="bg-white hover:border-emerald-600 border border-slate-200 text-slate-800 rounded-2xl p-5 shadow-xs transition flex items-center justify-between gap-4">
+            <div>
+                <p class="text-sm sm:text-base font-bold">Validasi Manual / Loket</p>
+                <p class="text-xs text-slate-500 mt-0.5">Cek kode invoice atau validasi tiket di tempat</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
         </a>
     </div>
 
-    {{-- STATISTIC CARDS --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Tamu Hari Ini</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $todayVisitors }}
-            </h2>
-            <p class="text-[10px] text-emerald-600 font-semibold mt-0.5">Tervalidasi hari ini</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">QR Valid</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $validQr }}
-            </h2>
-            <p class="text-[10px] text-emerald-500 font-medium mt-0.5">Siap digunakan</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-amber-600 uppercase">Tiket Pending</p>
-            <h2 class="text-2xl font-extrabold text-amber-700 mt-1">
-                {{ $pendingTickets }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Menunggu pembayaran</p>
-        </div>
-
-        <div x-data="{
-                time: '',
-                isOnline: navigator.onLine,
-                init() {
-                    this.tick();
-                    setInterval(() => this.tick(), 1000);
-                    window.addEventListener('online', () => this.isOnline = true);
-                    window.addEventListener('offline', () => this.isOnline = false);
-                },
-                tick() {
-                    const now = new Date();
-                    this.time = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-                }
-             }"
-             class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <p class="text-[11px] font-bold text-emerald-100 uppercase tracking-wider">Status Gate & Waktu</p>
-                <span class="text-[10px] font-mono font-bold bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-md" x-text="time"></span>
-            </div>
-            <div class="mt-2">
-                <h2 class="text-xl font-extrabold flex items-center gap-2">
-                    <span class="relative flex h-3 w-3">
-                        <span x-show="isOnline" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-3 w-3" :class="isOnline ? 'bg-emerald-300' : 'bg-amber-400'"></span>
-                    </span>
-                    <span x-text="isOnline ? 'Gate Aktif (Online)' : 'Mode Offline Siap'"></span>
-                </h2>
-                <p class="text-[10px] text-emerald-100 mt-0.5 truncate">
-                    {{ Auth::user()?->museum?->name ?? 'Museum Mitra' }}
+    {{-- 2 KARTU RINGKASAN SHIFT HARI INI --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+                    Pengunjung Masuk Hari Ini
+                </span>
+                <p class="text-3xl font-black text-slate-900 mt-1.5">
+                    {{ number_format($todayVisitors) }} <span class="text-sm font-semibold text-slate-500">Pax</span>
+                </p>
+                <p class="text-xs text-emerald-700 font-semibold mt-1">
+                    Tervalidasi melalui gate hari ini
                 </p>
             </div>
+            <a href="{{ route('petugas.pengunjung') }}" class="text-xs font-bold text-emerald-700 hover:underline shrink-0">
+                Daftar Hadir →
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+                    Uang Tunai Shift Ini
+                </span>
+                <p class="text-3xl font-black text-slate-900 mt-1.5">
+                    Rp {{ number_format($todayCashCollected, 0, ',', '.') }}
+                </p>
+                <p class="text-xs text-slate-500 mt-1">
+                    Total tunai loket hari ini
+                </p>
+            </div>
+            <a href="{{ route('petugas.shift-handover.index') }}" class="text-xs font-bold text-emerald-700 hover:underline shrink-0">
+                Serah Terima Shift →
+            </a>
         </div>
     </div>
 
-    {{-- RECENT ACTIVITY TABLE --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    {{-- 1 TABEL UTAMA: JADWAL KEDATANGAN HARI INI --}}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
             <div>
-                <h2 class="text-sm font-bold text-slate-800">
-                    Aktivitas Validasi Terbaru
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Jadwal Kedatangan Hari Ini
                 </h2>
-                <p class="text-xs text-slate-400 mt-0.5">
-                    Riwayat pemindaian tiket pada gate masuk museum.
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                    Daftar pengunjung & rombongan yang dijadwalkan masuk hari ini ({{ now()->translatedFormat('d M Y') }}).
                 </p>
             </div>
-            <a href="{{ route('petugas.riwayat') }}" class="text-xs text-emerald-600 hover:underline font-semibold">
-                Lihat Semua →
+            <a href="{{ route('petugas.riwayat') }}" class="text-xs text-emerald-700 hover:underline font-bold shrink-0">
+                Riwayat Scan →
             </a>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-100">
+                <thead class="bg-slate-50 text-slate-600 font-bold uppercase border-b border-slate-200 text-[10px]">
                     <tr>
-                        <th class="px-4 py-3">Pengunjung</th>
-                        <th class="px-4 py-3">Museum</th>
-                        <th class="px-4 py-3">Kode Invoice</th>
-                        <th class="px-4 py-3">Waktu Masuk</th>
-                        <th class="px-4 py-3 text-right">Status</th>
+                        <th class="px-4 py-3">Sesi / Waktu</th>
+                        <th class="px-4 py-3">Nama Tamu / Instansi</th>
+                        <th class="px-4 py-3 text-center">Tipe</th>
+                        <th class="px-4 py-3 text-center">Pax</th>
+                        <th class="px-4 py-3 text-right">Status Gate</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
-                    @forelse($recentTransactions as $transaction)
+                    @forelse($todayArrivals as $arrival)
+                        @php
+                            $tx = $arrival->transactions->first();
+                            $isUsed = $tx && $tx->used_at;
+                        @endphp
                         <tr class="hover:bg-slate-50/70 transition align-middle">
+                            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">
+                                {{ $arrival->time_slot ?? 'Sesi Fleksibel' }}
+                            </td>
                             <td class="px-4 py-3 font-bold text-slate-800">
-                                {{ $transaction->booking->user->name ?? 'Pengunjung' }}
+                                {{ $arrival->nama_penanggung_jawab ?: ($arrival->user->name ?? 'Pengunjung') }}
                             </td>
-                            <td class="px-4 py-3 text-slate-600">
-                                {{ $transaction->booking->museum->name ?? '-' }}
+                            <td class="px-4 py-3 text-center text-[11px] text-slate-600">
+                                {{ $arrival->is_rombongan || ($arrival->jumlah_anggota ?? 1) >= 6 ? 'Rombongan' : 'Perorangan' }}
                             </td>
-                            <td class="px-4 py-3 font-mono text-[11px] text-slate-600">
-                                {{ $transaction->invoice_code }}
-                            </td>
-                            <td class="px-4 py-3 text-slate-500 whitespace-nowrap">
-                                {{ $transaction->used_at ? $transaction->used_at->format('H:i') . ' WIB' : '-' }}
+                            <td class="px-4 py-3 text-center font-bold text-slate-800">
+                                {{ $arrival->jumlah_anggota ?? 1 }}
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
-                                @if($transaction->used_at)
-                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
-                                        Sudah Digunakan
+                                @if($isUsed)
+                                    <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                                        Sudah Masuk
                                     </span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold">
-                                        Tiket Aktif
+                                    <span class="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">
+                                        Belum Masuk
                                     </span>
                                 @endif
                             </td>
@@ -174,7 +162,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-4 py-10 text-center text-xs text-slate-400">
-                                Belum ada aktivitas validasi tiket hari ini.
+                                Belum ada jadwal kedatangan pengunjung untuk hari ini.
                             </td>
                         </tr>
                     @endforelse

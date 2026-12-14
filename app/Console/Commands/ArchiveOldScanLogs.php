@@ -6,7 +6,6 @@ use App\Models\DailyScanSummary;
 use App\Models\QrScanLog;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ArchiveOldScanLogs extends Command

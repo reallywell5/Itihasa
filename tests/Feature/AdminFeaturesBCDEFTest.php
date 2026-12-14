@@ -208,6 +208,130 @@ class AdminFeaturesBCDEFTest extends TestCase
         $this->assertEquals($promoCode, $booking->promo_code);
     }
 
+    public function test_admin_can_edit_promo_and_expired_promos_are_blocked_and_purged_after_one_month(): void
+    {
+        $promo = Promo::create([
+            'museum_id' => $this->museum->id,
+            'code' => 'EDITABLE10',
+            'title' => 'Promo Awal',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+            'min_total_price' => 0,
+            'quota' => 50,
+            'start_date' => Carbon::today()->toDateString(),
+            'end_date' => Carbon::today()->addDays(5)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        // Admin dapat membuka halaman edit dan memperbarui diskon kapan pun
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.promos.edit', $promo->id))
+            ->assertOk()
+            ->assertSee('Edit Kupon Promo');
+
+        $this->actingAs($this->adminUser)
+            ->put(route('admin.promos.update', $promo->id), [
+                'code' => 'EDITABLE25',
+                'title' => 'Promo Diperbarui',
+                'discount_type' => 'fixed',
+                'discount_value' => 15000,
+                'min_total_price' => 20000,
+                'quota' => 80,
+                'start_date' => Carbon::today()->toDateString(),
+                'end_date' => Carbon::today()->addDays(14)->toDateString(),
+                'is_active' => 1,
+            ])
+            ->assertRedirect(route('admin.promos.index'));
+
+        $this->assertDatabaseHas('promos', [
+            'id' => $promo->id,
+            'code' => 'EDITABLE25',
+            'discount_type' => 'fixed',
+            'discount_value' => 15000,
+        ]);
+
+        // Promo yang sudah kedaluwarsa (kemarin) otomatis tidak bisa dipakai
+        $expiredRecent = Promo::create([
+            'museum_id' => $this->museum->id,
+            'code' => 'EXPIRED1',
+            'title' => 'Promo Baru Kadaluwarsa',
+            'discount_type' => 'percent',
+            'discount_value' => 20,
+            'min_total_price' => 0,
+            'quota' => 50,
+            'start_date' => Carbon::today()->subDays(10)->toDateString(),
+            'end_date' => Carbon::yesterday()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->regularUser)
+            ->postJson(route('user.booking.check-promo', $this->museum->id), [
+                'promo_code' => 'EXPIRED1',
+                'total_price' => 100000,
+                'visit_date' => Carbon::tomorrow()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJson(['valid' => false]);
+
+        // Promo yang sudah melewati 1 bulan dari tanggal berakhir otomatis terhapus
+        $expiredOverMonth = Promo::create([
+            'museum_id' => $this->museum->id,
+            'code' => 'EXPIREDOLD',
+            'title' => 'Promo Kadaluwarsa > 1 Bulan',
+            'discount_type' => 'percent',
+            'discount_value' => 30,
+            'min_total_price' => 0,
+            'quota' => 50,
+            'start_date' => Carbon::today()->subMonths(2)->toDateString(),
+            'end_date' => Carbon::today()->subMonth()->subDays(2)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.promos.index'))
+            ->assertOk();
+
+        $this->assertDatabaseMissing('promos', ['id' => $expiredOverMonth->id]);
+        $this->assertDatabaseHas('promos', ['id' => $expiredRecent->id, 'is_active' => false]);
+
+        // Admin museum hanya melihat kupon museumnya sendiri (bukan kupon global)
+        $globalPromo = Promo::create([
+            'museum_id' => null,
+            'code' => 'GLOBAL10',
+            'title' => 'Promo Global Super Admin',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+            'min_total_price' => 0,
+            'quota' => 100,
+            'start_date' => Carbon::today()->toDateString(),
+            'end_date' => Carbon::today()->addDays(10)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->get(route('admin.promos.index'))
+            ->assertOk()
+            ->assertDontSee('GLOBAL10');
+
+        // Super Admin melihat & dapat mengedit kupon global
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'sa-promo@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'super_admin',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.promos.index'))
+            ->assertOk()
+            ->assertSee('GLOBAL10');
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.promos.edit', $globalPromo->id))
+            ->assertOk()
+            ->assertSee('GLOBAL10');
+    }
+
     /**
      * Fitur D Admin: Admin Museum dapat melihat rekap tutup kas harian & mengunduh CSV.
      */
@@ -246,6 +370,12 @@ class AdminFeaturesBCDEFTest extends TestCase
         $rekapResponse->assertSee('Agus Loket');
         $rekapResponse->assertSee('100.000');
 
+        $printResponse = $this->actingAs($this->adminUser)->get(route('admin.transactions.rekap.print', ['date' => $today]));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSee('BERITA ACARA REKAPITULASI PENUTUPAN KAS HARIAN');
+        $printResponse->assertSee('ITH-REKAPTEST');
+        $printResponse->assertSee('Agus Loket');
+
         $exportResponse = $this->actingAs($this->adminUser)->get(route('admin.transactions.export', ['date' => $today]));
         $exportResponse->assertStatus(200);
         $exportResponse->assertHeader('content-type', 'text/csv; charset=UTF-8');
@@ -278,5 +408,19 @@ class AdminFeaturesBCDEFTest extends TestCase
         $this->assertEquals('Museum Bahari Jaya Terpadu', $this->museum->name);
         $this->assertContains('Kafe Bahari', $this->museum->facilities);
         $this->assertTrue($this->museum->operational_hours['senin']['closed']);
+    }
+
+    /**
+     * Fitur Jadwal Kunjungan: Admin Museum dapat memantau jadwal kedatangan tamu dan mencetak lembar briefing operasional.
+     */
+    public function test_admin_museum_can_view_schedules_and_print_briefing_sheet(): void
+    {
+        $response = $this->actingAs($this->adminUser)->get(route('admin.schedules.index'));
+        $response->assertStatus(200);
+        $response->assertSee('Jadwal Kedatangan Pengunjung');
+
+        $printResponse = $this->actingAs($this->adminUser)->get(route('admin.schedules.print'));
+        $printResponse->assertStatus(200);
+        $printResponse->assertSee('LEMBAR BRIEFING OPERASIONAL GATE');
     }
 }

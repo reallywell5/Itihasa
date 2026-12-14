@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Museum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -84,6 +85,32 @@ class MuseumWebController extends Controller
 
         $validated['operational_hours'] = $this->normalizeSchedule($request->input('operational_hours', []));
 
+        if ($request->has('time_slots')) {
+            $rawSlots = $request->input('time_slots', []);
+            $normalizedSlots = [];
+
+            if (is_array($rawSlots)) {
+                foreach ($rawSlots as $slot) {
+                    $start = trim($slot['start'] ?? '');
+                    $end = trim($slot['end'] ?? '');
+                    $label = trim($slot['label'] ?? '');
+                    $desc = trim($slot['description'] ?? '');
+
+                    if ($start !== '' && $end !== '') {
+                        $normalizedSlots[] = [
+                            'label' => $label !== '' ? $label : 'Sesi '.$start,
+                            'start' => $start,
+                            'end' => $end,
+                            'time' => "{$start} - {$end}",
+                            'description' => $desc,
+                        ];
+                    }
+                }
+            }
+
+            $validated['time_slots'] = ! empty($normalizedSlots) ? $normalizedSlots : null;
+        }
+
         Museum::create($validated);
 
         return redirect()
@@ -146,11 +173,21 @@ class MuseumWebController extends Controller
             abort(403, 'Hanya Super Admin yang dapat menghapus museum.');
         }
 
+        $museumName = $museum->name;
+        $museumId = $museum->id;
+
         if ($museum->image && Storage::disk('public')->exists($museum->image)) {
             Storage::disk('public')->delete($museum->image);
         }
 
         $museum->delete();
+
+        AuditLog::record(
+            'museum.deleted',
+            "Menghapus museum {$museumName} (ID #{$museumId}).",
+            'Museum',
+            $museumId
+        );
 
         return redirect()
             ->route('museums.index')
@@ -170,6 +207,7 @@ class MuseumWebController extends Controller
             'status' => 'required|in:active,renovation,inactive',
         ]);
 
+        $oldStatus = $museum->status ?? 'active';
         $museum->update(['status' => $validated['status']]);
 
         $statusLabels = [
@@ -179,6 +217,14 @@ class MuseumWebController extends Controller
         ];
 
         $label = $statusLabels[$validated['status']] ?? $validated['status'];
+
+        AuditLog::record(
+            'museum.status_updated',
+            "Mengubah status museum {$museum->name} dari {$oldStatus} menjadi {$validated['status']}.",
+            'Museum',
+            $museum->id,
+            ['from' => $oldStatus, 'to' => $validated['status']]
+        );
 
         return back()->with('success', "Status operasional museum {$museum->name} berhasil diubah menjadi: {$label}.");
     }
@@ -190,6 +236,8 @@ class MuseumWebController extends Controller
             'category' => 'required|in:museum,seni,budaya,alam,religius',
             'status' => 'nullable|in:active,renovation,inactive',
             'address' => 'required|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'description' => 'required|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'opening_time' => 'nullable',
@@ -200,6 +248,11 @@ class MuseumWebController extends Controller
             'operational_hours.*.sessions' => 'nullable|array|max:2',
             'operational_hours.*.sessions.*.open' => 'nullable|date_format:H:i',
             'operational_hours.*.sessions.*.close' => 'nullable|date_format:H:i|after:operational_hours.*.sessions.*.open',
+            'time_slots' => 'nullable|array',
+            'time_slots.*.label' => 'nullable|string|max:100',
+            'time_slots.*.start' => 'nullable|string|max:10',
+            'time_slots.*.end' => 'nullable|string|max:10',
+            'time_slots.*.description' => 'nullable|string|max:255',
         ]);
     }
 

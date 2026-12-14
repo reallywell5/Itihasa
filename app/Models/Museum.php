@@ -17,18 +17,47 @@ class Museum extends Model
         'category',
         'status', // active, renovation, inactive
         'address',
+        'latitude',
+        'longitude',
         'description',
         'image',
         'opening_time',
         'closing_time',
         'facilities',
         'operational_hours',
+        'time_slots',
     ];
 
     protected $casts = [
         'facilities' => 'array',
         'operational_hours' => 'array',
+        'time_slots' => 'array',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
+
+    /**
+     * Hitung jarak (km) ke museum lain menggunakan rumus Haversine.
+     * Mengembalikan null jika salah satu museum belum memiliki koordinat.
+     */
+    public function distanceTo(self $other): ?float
+    {
+        if ($this->latitude === null || $this->longitude === null || $other->latitude === null || $other->longitude === null) {
+            return null;
+        }
+
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($other->latitude - $this->latitude);
+        $dLon = deg2rad($other->longitude - $this->longitude);
+
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($this->latitude)) * cos(deg2rad($other->latitude))
+            * sin($dLon / 2) * sin($dLon / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return round($earthRadiusKm * $c, 1);
+    }
 
     public function isActive(): bool
     {
@@ -48,6 +77,72 @@ class Museum extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    /**
+     * Dapatkan daftar sesi kunjungan (time slots) aktif museum.
+     * Mengembalikan sesi kustom jika sudah dikonfigurasi admin,
+     * atau 3 sesi standar default jika belum diset.
+     *
+     * @return array<int, array{label: string, start: string, end: string, time: string, description: string}>
+     */
+    public function getTimeSlots(): array
+    {
+        if (! empty($this->time_slots) && is_array($this->time_slots)) {
+            $slots = array_values(array_filter($this->time_slots, function ($s) {
+                return ! empty($s['time']) || (! empty($s['start']) && ! empty($s['end']));
+            }));
+
+            if (! empty($slots)) {
+                return array_map(function ($s) {
+                    $time = ! empty($s['time'])
+                        ? $s['time']
+                        : trim(($s['start'] ?? '').' - '.($s['end'] ?? ''));
+
+                    return [
+                        'label' => $s['label'] ?? 'Sesi Kunjungan',
+                        'start' => $s['start'] ?? '',
+                        'end' => $s['end'] ?? '',
+                        'time' => $time,
+                        'description' => $s['description'] ?? '',
+                    ];
+                }, $slots);
+            }
+        }
+
+        return self::defaultTimeSlots();
+    }
+
+    /**
+     * 3 Sesi Kunjungan default aplikasi Itihasa.
+     *
+     * @return array<int, array{label: string, start: string, end: string, time: string, description: string}>
+     */
+    public static function defaultTimeSlots(): array
+    {
+        return [
+            [
+                'label' => 'Sesi Pagi',
+                'start' => '08:30',
+                'end' => '11:00',
+                'time' => '08:30 - 11:00',
+                'description' => 'Sirkulasi udara segar & kuota lengang',
+            ],
+            [
+                'label' => 'Sesi Siang',
+                'start' => '11:30',
+                'end' => '14:00',
+                'time' => '11:30 - 14:00',
+                'description' => 'Pencahayaan galeri optimal',
+            ],
+            [
+                'label' => 'Sesi Sore',
+                'start' => '14:00',
+                'end' => '16:30',
+                'time' => '14:00 - 16:30',
+                'description' => 'Suasana tenang & tur senja',
+            ],
+        ];
     }
 
     // Relasi

@@ -1,25 +1,25 @@
 @extends('layouts.app')
 
-@section('title', auth()->user()->isSuperAdmin() ? 'Direktori Museum' : 'Profil Museum')
+@section('title', auth()->user()->isSuperAdmin() ? 'Data Museum' : 'Profil Museum')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-5">
+<div class="max-w-7xl mx-auto space-y-4">
 
     {{-- HEADER --}}
-    <div class="bg-white rounded-2xl border border-purple-100 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-slate-800">
-                Direktori & Manajemen Museum
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Data Museum
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5 max-w-xl">
-                {{ auth()->user()->isSuperAdmin() ? 'Pantau seluruh museum mitra terdaftar di Indonesia, kontrol status operasional, serta kelola akun penanggung jawab masing-masing destinasi.' : 'Kelola informasi profil, fasilitas, jam buka, dan galeri museum Anda.' }}
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ auth()->user()->isSuperAdmin() ? 'Daftar seluruh museum yang terdaftar di aplikasi Itihasa.' : 'Kelola informasi profil, fasilitas, jam buka, dan galeri museum Anda.' }}
             </p>
         </div>
 
         @if(auth()->user()->isSuperAdmin())
             <a href="{{ route('museums.create') }}"
-               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold shadow hover:bg-purple-700 transition shrink-0">
-                <span>+ Tambah Museum Baru</span>
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold shadow-xs transition shrink-0">
+                <span>+ Tambah Museum</span>
             </a>
         @endif
     </div>
@@ -31,43 +31,8 @@
         </div>
     @endif
 
-    {{-- SUMMARY CARDS --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total Museum</p>
-            <h2 class="text-2xl font-extrabold text-slate-800 mt-1">
-                {{ $totalMuseums ?? (method_exists($museums, 'total') ? $museums->total() : $museums->count()) }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Mitra Terdaftar</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-emerald-600 uppercase">Aktif Buka</p>
-            <h2 class="text-2xl font-extrabold text-emerald-700 mt-1">
-                {{ $totalActive ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Reservasi normal</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-amber-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-amber-600 uppercase">Renovasi / Tutup</p>
-            <h2 class="text-2xl font-extrabold text-amber-700 mt-1">
-                {{ $totalRenovation ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Pemeliharaan berkala</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-red-100 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold text-red-600 uppercase">Nonaktif</p>
-            <h2 class="text-2xl font-extrabold text-red-700 mt-1">
-                {{ $totalInactive ?? 0 }}
-            </h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">Kemitraan ditangguhkan</p>
-        </div>
-    </div>
-
     {{-- SEARCH & FILTER BAR --}}
-    <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <form method="GET" action="{{ route('museums.index') }}" class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
@@ -78,11 +43,11 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari nama museum, alamat, atau kota..."
-                    class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white transition"
+                    class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9] focus:bg-white transition"
                 >
             </div>
 
-            <select name="category" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <select name="category" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                 <option value="">Semua Kategori</option>
                 <option value="museum" {{ request('category') == 'museum' ? 'selected' : '' }}>Museum</option>
                 <option value="seni" {{ request('category') == 'seni' ? 'selected' : '' }}>Seni</option>
@@ -91,7 +56,7 @@
                 <option value="religius" {{ request('category') == 'religius' ? 'selected' : '' }}>Religius</option>
             </select>
 
-            <select name="status" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <select name="status" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#6d28d9]">
                 <option value="">Semua Status</option>
                 <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Aktif Buka</option>
                 <option value="renovation" {{ request('status') == 'renovation' ? 'selected' : '' }}>Renovasi / Tutup</option>
@@ -99,7 +64,7 @@
             </select>
 
             <button type="submit"
-                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+                    class="px-4 py-2 bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold rounded-xl transition shadow-xs">
                 Filter
             </button>
 

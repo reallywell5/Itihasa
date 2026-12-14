@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class AdminProfileController extends Controller
@@ -33,27 +34,27 @@ class AdminProfileController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
-            'current_password' => 'nullable|string',
-            'password' => 'nullable|string|min:8|confirmed',
-        ], [
+        $rules = [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
+        ];
+
+        if ($request->filled('password')) {
+            $rules['current_password'] = ['required', 'current_password'];
+            $rules['password'] = ['required', 'confirmed', Password::min(8)->letters()->numbers()];
+        }
+
+        $validated = $request->validate($rules, [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan oleh akun lain.',
-            'password.min' => 'Kata sandi baru minimal terdiri dari 8 karakter.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi untuk mengganti kata sandi.',
+            'current_password.current_password' => 'Kata sandi saat ini yang Anda masukkan salah.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak sesuai.',
         ]);
 
-        if (! empty($validated['password'])) {
-            if (! empty($validated['current_password']) && ! Hash::check($validated['current_password'], $user->password)) {
-                return back()
-                    ->withErrors(['current_password' => 'Kata sandi saat ini yang Anda masukkan salah.'])
-                    ->withInput();
-            }
-
+        if ($request->filled('password')) {
             $user->password = Hash::make($validated['password']);
         }
 
@@ -66,4 +67,3 @@ class AdminProfileController extends Controller
             ->with('success', 'Profil dan informasi akun Anda berhasil diperbarui.');
     }
 }
-

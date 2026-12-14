@@ -43,6 +43,8 @@ class MuseumProfileController extends Controller
             'name' => 'required|string|max:255',
             'category' => 'required|in:museum,seni,budaya,alam,religius',
             'address' => 'required|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'description' => 'required|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
             'opening_time' => 'nullable|date_format:H:i',
@@ -50,6 +52,11 @@ class MuseumProfileController extends Controller
             'facilities' => 'nullable|array',
             'facilities.*' => 'string|max:100',
             'operational_hours' => 'nullable|array',
+            'time_slots' => 'nullable|array',
+            'time_slots.*.label' => 'nullable|string|max:100',
+            'time_slots.*.start' => 'nullable|string|max:10',
+            'time_slots.*.end' => 'nullable|string|max:10',
+            'time_slots.*.description' => 'nullable|string|max:255',
         ], [
             'name.required' => 'Nama museum wajib diisi.',
             'category.required' => 'Kategori museum wajib dipilih.',
@@ -99,6 +106,35 @@ class MuseumProfileController extends Controller
             }
 
             $validated['operational_hours'] = $schedule;
+        }
+
+        // Normalize time slots (Sesi Kunjungan Berbasis Slot Waktu - Khusus Admin Museum)
+        if (! $isSuperAdmin && $request->has('time_slots')) {
+            $rawSlots = $request->input('time_slots', []);
+            $normalizedSlots = [];
+
+            if (is_array($rawSlots)) {
+                foreach ($rawSlots as $slot) {
+                    $start = trim($slot['start'] ?? '');
+                    $end = trim($slot['end'] ?? '');
+                    $label = trim($slot['label'] ?? '');
+                    $desc = trim($slot['description'] ?? '');
+
+                    if ($start !== '' && $end !== '') {
+                        $normalizedSlots[] = [
+                            'label' => $label !== '' ? $label : 'Sesi '.$start,
+                            'start' => $start,
+                            'end' => $end,
+                            'time' => "{$start} - {$end}",
+                            'description' => $desc,
+                        ];
+                    }
+                }
+            }
+
+            $validated['time_slots'] = ! empty($normalizedSlots) ? $normalizedSlots : null;
+        } else {
+            unset($validated['time_slots']);
         }
 
         $museum->update($validated);

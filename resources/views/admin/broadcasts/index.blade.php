@@ -1,25 +1,91 @@
 @extends('layouts.app')
 
-@section('title', 'Broadcast & Pengumuman Resmi')
+@section('title', 'Pengumuman')
 
 @section('content')
-<div class="space-y-6" x-data="{ openCreateModal: {{ $errors->any() ? 'true' : 'false' }} }">
+<div class="space-y-4" x-data="{
+    openCreateModal: {{ $errors->any() ? 'true' : 'false' }},
+    title: '{{ old('title', '') }}',
+    message: '{{ old('message', '') }}',
+    category: '{{ old('category', 'umum') }}',
+    urgency: '{{ old('urgency', 'info') }}',
+    display_type: '{{ old('display_type', 'banner') }}',
+    target_role: '{{ old('target_role', 'all') }}',
+    expires_at: '{{ old('expires_at', '') }}',
+
+    applyPreset(type) {
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+        if (type === '1d_maintenance') {
+            this.title = 'Pemberitahuan: Pemeliharaan Server Pusat & Sinkronisasi Sistem';
+            this.message = 'Akan dilakukan pemeliharaan server pusat dan optimalisasi jaringan QR scanner malam ini pukul 23.00 - 02.00 WIB. Selama proses berlangsung, transaksi pembayaran online mungkin mengalami jeda verifikasi sesaat.';
+            this.category = 'pemeliharaan';
+            this.urgency = 'warning';
+            this.display_type = 'banner';
+            this.target_role = 'all';
+            const d = new Date();
+            d.setHours(d.getHours() + 3);
+            this.expires_at = formatLocal(d);
+        } else if (type === '2_sop_kebijakan') {
+            this.title = 'Pemberlakuan Kebijakan Standar Operasional & Kemitraan Baru';
+            this.message = 'Diberitahukan kepada seluruh Admin Museum dan Petugas Gate, panduan kepatuhan operasional, verifikasi rombongan, dan rekap serah terima shift kerja terbaru telah aktif dan wajib ditaati bersama.';
+            this.category = 'kebijakan';
+            this.urgency = 'info';
+            this.display_type = 'banner';
+            this.target_role = 'all';
+            this.expires_at = '';
+        } else if (type === 'darurat_gate') {
+            this.title = 'Instruksi Darurat: Transisi Validasi Tiket Manual Gate';
+            this.message = 'Terdapat pemeliharaan koneksi internet sementara di area gerbang masuk. Petugas Gate diinstruksikan melakukan validasi tiket rombongan secara fisik dan pencatatan manual sementara hingga sinkronisasi pulih.';
+            this.category = 'darurat';
+            this.urgency = 'danger';
+            this.display_type = 'popup';
+            this.target_role = 'staff';
+            const d = new Date();
+            d.setHours(d.getHours() + 2);
+            this.expires_at = formatLocal(d);
+        }
+    },
+
+    setQuickTime(preset) {
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+        if (preset === 'plus2') {
+            const d = new Date();
+            d.setHours(d.getHours() + 2);
+            this.expires_at = formatLocal(d);
+        } else if (preset === 'malam') {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            d.setHours(3, 0, 0, 0);
+            this.expires_at = formatLocal(d);
+        } else if (preset === 'today_end') {
+            const d = new Date();
+            d.setHours(23, 59, 0, 0);
+            this.expires_at = formatLocal(d);
+        } else if (preset === 'permanent') {
+            this.expires_at = '';
+        }
+    }
+}">
 
     {{-- HEADER --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-800">
-                Broadcast dan Pengumuman Global
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                Pengumuman
             </h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                Kirimkan instruksi, SOP operasional, kebijakan, dan pengumuman resmi Super Admin ke Super Admin, Admin Museum, Petugas Gate, maupun Pengunjung melalui Bell, Banner, atau Popup.
+            <p class="text-xs text-slate-500 mt-0.5">
+                Kirim pengumuman atau instruksi operasional kepada admin museum dan petugas gate.
             </p>
         </div>
 
         <div class="flex items-center gap-2">
             <button type="button" @click="openCreateModal = true"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition shrink-0">
-                <span>+ Buat Pengumuman Baru</span>
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl {{ auth()->user()->isSuperAdmin() ? 'bg-[#6d28d9] hover:bg-[#5b21b6]' : 'bg-[#1e3a8a] hover:bg-[#172554]' }} text-white font-semibold text-xs shadow-xs transition shrink-0">
+                <span>+ Buat Pengumuman</span>
             </button>
         </div>
     </div>
@@ -43,12 +109,11 @@
     @endif
 
     {{-- BROADCAST LIST TABLE --}}
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800">
                 Daftar Broadcast Terbit
             </h2>
-            <span class="text-xs text-slate-400">Total: {{ $broadcasts->total() }} pengumuman</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -85,7 +150,7 @@
                                     };
                                 @endphp
                                 <div>
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-blue-50 text-blue-900 border border-blue-200">
                                         {{ $catLabel }}
                                     </span>
                                 </div>
@@ -205,11 +270,11 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
          x-transition.opacity
          style="display: none;">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100"
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200"
              @click.outside="openCreateModal = false">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-800">
-                    Terbitkan Pengumuman Resmi Super Admin
+                    Terbitkan Pengumuman
                 </h3>
                 <button type="button" @click="openCreateModal = false" class="text-slate-400 hover:text-slate-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -231,65 +296,65 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Judul Pengumuman</label>
-                    <input type="text" name="title" value="{{ old('title') }}" required placeholder="Cth: Penyesuaian SOP Tiket Libur Lebaran"
-                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-blue-600">
+                    <input type="text" name="title" x-model="title" required placeholder="Cth: Penyesuaian Operasional Libur Nasional"
+                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Isi Instruksi / Pesan</label>
-                    <textarea name="message" rows="3" required placeholder="Tuliskan detail instruksi operasional yang harus dipatuhi..."
-                              class="w-full rounded-xl border border-slate-200 p-3 text-xs focus:ring-2 focus:ring-blue-600">{{ old('message') }}</textarea>
+                    <textarea name="message" rows="3" x-model="message" required placeholder="Tuliskan detail instruksi atau pengumuman..."
+                              class="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
-                        <select name="category" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
-                            <option value="umum" {{ old('category') == 'umum' ? 'selected' : '' }}>Umum</option>
-                            <option value="operasional" {{ old('category') == 'operasional' ? 'selected' : '' }}>Operasional</option>
-                            <option value="kebijakan" {{ old('category') == 'kebijakan' ? 'selected' : '' }}>Kebijakan</option>
-                            <option value="pemeliharaan" {{ old('category') == 'pemeliharaan' ? 'selected' : '' }}>Pemeliharaan Sistem</option>
-                            <option value="tiket" {{ old('category') == 'tiket' ? 'selected' : '' }}>Info Tiket</option>
-                            <option value="darurat" {{ old('category') == 'darurat' ? 'selected' : '' }}>Darurat</option>
+                        <select name="category" x-model="category" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                            <option value="umum">Umum</option>
+                            <option value="operasional">Operasional</option>
+                            <option value="kebijakan">Kebijakan</option>
+                            <option value="pemeliharaan">Pemeliharaan</option>
+                            <option value="tiket">Tiket</option>
+                            <option value="darurat">Darurat</option>
                         </select>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Urgensi</label>
-                        <select name="urgency" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
-                            <option value="info" {{ old('urgency') == 'info' ? 'selected' : '' }}>Info Standar (Biru)</option>
-                            <option value="warning" {{ old('urgency') == 'warning' ? 'selected' : '' }}>Peringatan Penting (Kuning)</option>
-                            <option value="danger" {{ old('urgency') == 'danger' ? 'selected' : '' }}>Kritis / Mendesak (Merah)</option>
-                            <option value="success" {{ old('urgency') == 'success' ? 'selected' : '' }}>Kabar Baik / Sukses (Hijau)</option>
+                        <select name="urgency" x-model="urgency" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                            <option value="info">Info Standar (Biru)</option>
+                            <option value="warning">Peringatan (Kuning)</option>
+                            <option value="danger">Mendesak (Merah)</option>
+                            <option value="success">Sukses (Hijau)</option>
                         </select>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Bentuk Tampilan</label>
-                        <select name="display_type" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
-                            <option value="bell" {{ old('display_type') == 'bell' ? 'selected' : '' }}>🔔 Bell Notifikasi Saja</option>
-                            <option value="banner" {{ old('display_type') == 'banner' ? 'selected' : '' }}>📢 Banner Atas Halaman</option>
-                            <option value="popup" {{ old('display_type') == 'popup' ? 'selected' : '' }}>🪟 Modal Pop-up (Penting)</option>
+                        <select name="display_type" x-model="display_type" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                            <option value="bell">Notifikasi Saja</option>
+                            <option value="banner">Banner Atas</option>
+                            <option value="popup">Pop-up Dialog</option>
                         </select>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Target Penerima</label>
-                    <select name="target_role" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
-                        <option value="all" {{ old('target_role') == 'all' ? 'selected' : '' }}>Semua Pengguna (Admin, Petugas, & Pengunjung)</option>
-                        <option value="super_admin" {{ old('target_role') == 'super_admin' ? 'selected' : '' }}>Super Admin Saja</option>
-                        <option value="admin" {{ old('target_role') == 'admin' ? 'selected' : '' }}>Admin Museum Saja</option>
-                        <option value="staff" {{ old('target_role') == 'staff' ? 'selected' : '' }}>Petugas Gate Saja</option>
-                        <option value="visitor" {{ old('target_role') == 'visitor' ? 'selected' : '' }}>Pengunjung (User) Saja</option>
+                    <select name="target_role" x-model="target_role" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a]">
+                        <option value="all">Semua Tim Operasional</option>
+                        <option value="admin">Admin Museum Saja</option>
+                        <option value="staff">Petugas Gate Saja</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Masa Berlaku (Opsional)</label>
-                    <input type="datetime-local" name="expires_at" value="{{ old('expires_at') }}"
-                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-blue-600">
-                    <span class="text-[10px] text-slate-400 mt-0.5 block">Kosongkan jika berlaku tanpa batas waktu.</span>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-slate-700">Masa Berlaku (Jam Kedaluwarsa)</label>
+                        <span class="text-[10px] text-slate-400">Kosong = Permanen</span>
+                    </div>
+                    <input type="datetime-local" name="expires_at" x-model="expires_at"
+                           class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none">
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
@@ -298,10 +363,13 @@
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition">
+                            class="px-5 py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-[#172554] text-white font-bold text-xs shadow-xs transition">
                         Terbitkan Sekarang
                     </button>
                 </div>
+            </form>
+        </div>
+    </div>
             </form>
         </div>
     </div>

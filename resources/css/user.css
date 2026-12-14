@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/layouts/user.blade.php";
+@source "../views/user/**/*.blade.php";
+@source "../views/auth/**/*.blade.php";
+@source "../views/partials/**/*.blade.php";
+@source "../views/vendor/pagination/**/*.blade.php";
+@source "../views/errors/**/*.blade.php";
+
+@theme {
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Playfair Display", Georgia, serif;
+
+    --color-obsidian: #121212;
+    --color-charcoal: #1A1A1A;
+    --color-muted: #5A5A5A;
+    --color-offwhite: #F8F7F4;
+    --color-ochre: #B8860B;
+    --color-gold: #C59B27;
+    --color-terracotta: #8C3B2B;
+
+    /* Auth portal aliases aligned with Editorial Classic */
+    --color-itihasa-cream: #F8F7F4;
+    --color-itihasa-sand: #F2EFE9;
+    --color-itihasa-charcoal: #1A1A1A;
+    --color-itihasa-terracotta: #8C3B2B;
+    --color-itihasa-terracotta-hover: #732F21;
+    --color-itihasa-gold: #B8860B;
+    --color-itihasa-muted: #5A5A5A;
+    --color-itihasa-border: #E5E0D8;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+}
+
+body {
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    color: #1A1A1A;
+    background-color: #F8F7F4;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.font-display,
+h1,
+h2,
+h3 {
+    font-family: "Playfair Display", Georgia, serif;
+}
+
+.font-sans-clean {
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes editorialFadeUp {
+    0% {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-editorial {
+    opacity: 0;
+    animation: editorialFadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-delay-1 {
+    animation-delay: 0.1s;
+}
+.animate-delay-2 {
+    animation-delay: 0.22s;
+}
+.animate-delay-3 {
+    animation-delay: 0.36s;
+}
+.animate-delay-4 {
+    animation-delay: 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-editorial {
+        opacity: 1;
+        animation: none;
+    }
+}
+
+.nav-underline {
+    position: relative;
+}
+
+.nav-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    width: 0%;
+    height: 1.5px;
+    background-color: #8C3B2B;
+    transition: width 0.3s ease;
+}
+
+.nav-underline:hover::after,
+.nav-underline.is-active::after {
+    width: 100%;
+}
+
+[x-cloak] {
+    display: none !important;
+}

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
@@ -18,11 +19,14 @@ class Booking extends Model
         'promo_code',
         'discount_amount',
         'visit_date',
+        'time_slot',
         'adult_qty',
         'student_qty',
         'child_qty',
         'total_price',
         'status',
+        'reschedule_count',
+        'original_visit_date',
         'ticket_summary',
         'is_rombongan',
         'manifest',
@@ -34,7 +38,33 @@ class Booking extends Model
         'manifest' => 'array',
         'cancelled_at' => 'datetime',
         'discount_amount' => 'integer',
+        'reschedule_count' => 'integer',
+        'original_visit_date' => 'date',
     ];
+
+    /**
+     * Cek apakah booking dapat diubah jadwal kunjungannya (Kebijakan Reschedule Mandiri: H-1 & Max 1x).
+     */
+    public function isReschedulable(): bool
+    {
+        if ($this->status !== 'confirmed') {
+            return false;
+        }
+
+        if ((int) $this->reschedule_count >= 1) {
+            return false;
+        }
+
+        if (! $this->visit_date) {
+            return false;
+        }
+
+        $visit = Carbon::parse($this->visit_date)->startOfDay();
+        $tomorrow = Carbon::tomorrow()->startOfDay();
+
+        // Minimal H-1: Tanggal kunjungan lama harus besok atau setelahnya
+        return $visit->greaterThanOrEqualTo($tomorrow);
+    }
 
     public function promo()
     {

@@ -315,4 +315,28 @@ class PetugasFeaturesACDETest extends TestCase
         $response->assertSee('1 Tiket');
         $response->assertSee('3 Orang');
     }
+
+    /**
+     * Fitur Serah Terima Shift: Petugas gate dapat membuka formulir serah terima shift dan menyimpan berita acara.
+     */
+    public function test_petugas_can_view_shift_handover_and_submit_handover_note(): void
+    {
+        $response = $this->actingAs($this->petugasUser)->get(route('petugas.shift-handover.index'));
+        $response->assertStatus(200);
+        $response->assertSee('Berita Acara Serah Terima Shift');
+
+        $submitResponse = $this->actingAs($this->petugasUser)->post(route('petugas.shift-handover.store'), [
+            'notes' => 'Pos gate 1 aman, uang tunai kasir telah dihitung dan cocok.',
+            'cash_counted' => 150000,
+            'gate_condition' => 'normal',
+        ]);
+
+        $submitResponse->assertRedirect(route('petugas.shift-handover.index'));
+        $submitResponse->assertSessionHas('success');
+
+        $this->assertDatabaseHas('system_notifications', [
+            'user_id' => $this->petugasUser->id,
+            'category' => 'shift_handover',
+        ]);
+    }
 }
