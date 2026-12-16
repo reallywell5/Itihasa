@@ -136,6 +136,50 @@ class OperationalRolesHardeningTest extends TestCase
         $response->assertDontSee('vis@example.com');
     }
 
+    public function test_petugas_manual_validation_supports_partial_prefix_and_suffix_search(): void
+    {
+        $museum = $this->createMuseum('Museum KAA');
+        $staff = $this->createUser('staff-partial@example.com', 'staff', $museum->id);
+        $visitor = $this->createUser('vis-partial@example.com', 'visitor');
+
+        $booking = Booking::create([
+            'user_id' => $visitor->id,
+            'museum_id' => $museum->id,
+            'visit_date' => now()->toDateString(),
+            'status' => 'active',
+            'jumlah_anggota' => 1,
+            'nama_penanggung_jawab' => 'Budi Parsial',
+            'no_hp' => '081234567890',
+            'kota_asal' => 'Bandung',
+            'total_price' => 25000,
+        ]);
+
+        $trx = Transaction::create([
+            'booking_id' => $booking->id,
+            'museum_id' => $museum->id,
+            'invoice_code' => 'ITH-2026-XYZ99',
+            'subtotal' => 25000,
+            'admin_fee' => 0,
+            'total_amount' => 25000,
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+        ]);
+
+        // Cari dengan beberapa karakter awal
+        $this->actingAs($staff)
+            ->get(route('petugas.validasi', ['invoice_code' => 'ITH-2026']))
+            ->assertOk()
+            ->assertViewHas('transaction', fn ($t) => $t && $t->id === $trx->id)
+            ->assertSee('ITH-2026-XYZ99');
+
+        // Cari dengan beberapa karakter akhir
+        $this->actingAs($staff)
+            ->get(route('petugas.validasi', ['invoice_code' => 'XYZ99']))
+            ->assertOk()
+            ->assertViewHas('transaction', fn ($t) => $t && $t->id === $trx->id)
+            ->assertSee('ITH-2026-XYZ99');
+    }
+
     public function test_shift_handover_rejects_incoming_officer_from_another_museum(): void
     {
         $museumA = $this->createMuseum('Museum A');

@@ -141,7 +141,6 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/transactions/rekap/print', [TransactionWebController::class, 'printRekapKas'])->name('admin.transactions.rekap.print');
     Route::get('/transactions/export', [TransactionWebController::class, 'exportCsv'])->name('admin.transactions.export');
     Route::post('/transactions/pos', [TransactionWebController::class, 'posStore'])->name('admin.transactions.pos');
-    Route::resource('transactions', TransactionWebController::class)->only(['index', 'show']);
 
     Route::resource('galleries', GalleryWebController::class)
         ->only(['index', 'create', 'store', 'destroy']);

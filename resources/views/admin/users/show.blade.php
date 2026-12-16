@@ -118,9 +118,7 @@
                             @foreach($user->transactions->take(5) as $tx)
                                 <tr class="hover:bg-slate-50/70 transition">
                                     <td class="px-3 py-2.5 font-mono font-bold text-purple-900">
-                                        <a href="{{ route('transactions.show', $tx->id) }}" class="hover:underline">
-                                            {{ $tx->invoice_code }}
-                                        </a>
+                                        {{ $tx->invoice_code }}
                                     </td>
                                     <td class="px-3 py-2.5">
                                         {{ $tx->booking->museum->name ?? '-' }}

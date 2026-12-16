@@ -1,6 +1,6 @@
 @extends('layouts.user')
 
-@section('title', 'Beranda — Museum & Warisan Nusantara')
+@section('title', 'Pembelian Tiket Museum Online')
 
 @section('transparent_header')
 @endsection
