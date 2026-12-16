@@ -22,6 +22,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Petugas\DashboardController;
+use App\Http\Controllers\Petugas\OfflineBookingController;
 use App\Http\Controllers\Petugas\PengunjungController;
 use App\Http\Controllers\Petugas\ProfileController as PetugasProfileController;
 use App\Http\Controllers\Petugas\QRCodeController;
@@ -174,6 +175,10 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 Route::prefix('petugas')->middleware(['auth', 'petugas'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('petugas.dashboard');
+
+    Route::get('/pembelian-offline', [OfflineBookingController::class, 'create'])->name('petugas.offline-booking.create');
+    Route::post('/pembelian-offline', [OfflineBookingController::class, 'store'])->name('petugas.offline-booking.store');
+    Route::get('/pembelian-offline/{transaction}/struk', [OfflineBookingController::class, 'receipt'])->name('petugas.offline-booking.receipt');
 
     Route::get('/qrcodes', [QRCodeController::class, 'index'])->name('petugas.qrcodes.index');
     Route::get('/qrcodes/{transaction}', [QRCodeController::class, 'show'])->name('petugas.qrcodes.show');

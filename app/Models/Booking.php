@@ -10,6 +10,7 @@ class Booking extends Model
     protected $fillable = [
         'user_id',
         'nama_penanggung_jawab',
+        'nama_rombongan',
         'jumlah_anggota',
         'kota_asal',
         'no_hp',
@@ -29,6 +30,7 @@ class Booking extends Model
         'original_visit_date',
         'ticket_summary',
         'is_rombongan',
+        'is_offline',
         'manifest',
         'cancellation_reason',
         'cancelled_at',
@@ -36,6 +38,8 @@ class Booking extends Model
 
     protected $casts = [
         'manifest' => 'array',
+        'is_rombongan' => 'boolean',
+        'is_offline' => 'boolean',
         'cancelled_at' => 'datetime',
         'discount_amount' => 'integer',
         'reschedule_count' => 'integer',
