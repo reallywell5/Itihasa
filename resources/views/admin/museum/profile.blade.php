@@ -3,8 +3,14 @@
 @section('title', 'Pengaturan Profil & Fasilitas Museum')
 
 @section('content')
+@php
+    $initialTab = session('active_tab', request('tab', 'info'));
+    if (! in_array($initialTab, ['info', 'facilities', 'schedule'], true)) {
+        $initialTab = 'info';
+    }
+@endphp
 <div class="max-w-5xl mx-auto space-y-5" x-data="{
-    activeTab: 'info',
+    activeTab: '{{ $initialTab }}',
     facilities: {{ json_encode($museum->facilities ?? ['Mushola', 'Area Parkir', 'Toilet Bersih', 'Ramah Kursi Roda']) }},
     newFacility: '',
     addFacility() {
@@ -84,6 +90,7 @@
     <form action="{{ route('admin.museum.profile.update') }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
+        <input type="hidden" name="active_tab" :value="activeTab">
         @if($isSuperAdmin)
             <input type="hidden" name="museum_id" value="{{ $museum->id }}">
         @endif

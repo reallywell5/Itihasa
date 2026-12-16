@@ -172,15 +172,6 @@
                     Keuangan & Ulasan
                 </p>
 
-                <a href="{{ route('transactions.index') }}"
-                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all
-                   {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                    </svg>
-                    <span>Transaksi Tiket</span>
-                </a>
-
                 <a href="{{ route('payments.index') }}"
                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all
                    {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}">
@@ -327,15 +318,6 @@
                     <span>Rekap Kas Harian</span>
                 </a>
 
-                <a href="{{ route('transactions.index') }}"
-                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all
-                   {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                    </svg>
-                    <span>Riwayat Transaksi</span>
-                </a>
-
                 <a href="{{ route('payments.index') }}"
                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all
                    {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}">
@@ -397,11 +379,6 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                 </a>
 
-                <a href="{{ route('transactions.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}" title="Transaksi Tiket">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                </a>
-
                 <a href="{{ route('payments.index') }}"
                    class="p-2.5 rounded-xl transition {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}" title="Pembayaran">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -460,11 +437,6 @@
                 <a href="{{ route('admin.transactions.rekap') }}"
                    class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.transactions.rekap') ? 'menu-active' : 'menu-normal' }}" title="Rekap Kas">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                </a>
-
-                <a href="{{ route('transactions.index') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}" title="Transaksi">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                 </a>
 
                 <a href="{{ route('payments.index') }}"
@@ -593,13 +565,6 @@
                             Keuangan & Ulasan
                         </p>
 
-                        <a href="{{ route('transactions.index') }}"
-                           class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition
-                           {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                            <span>Transaksi Tiket</span>
-                        </a>
-
                         <a href="{{ route('payments.index') }}"
                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition
                            {{ request()->routeIs('payments.*') ? 'menu-active' : 'menu-normal' }}">
@@ -706,13 +671,6 @@
                            {{ request()->routeIs('admin.transactions.rekap') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             <span>Rekap Kas Harian</span>
-                        </a>
-
-                        <a href="{{ route('transactions.index') }}"
-                           class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition
-                           {{ request()->routeIs('transactions.*') ? 'menu-active' : 'menu-normal' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                            <span>Riwayat Transaksi</span>
                         </a>
 
                         <a href="{{ route('payments.index') }}"

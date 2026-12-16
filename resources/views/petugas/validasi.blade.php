@@ -46,7 +46,7 @@
                 type="text"
                 name="invoice_code"
                 value="{{ request('invoice_code') }}"
-                placeholder="Masukkan kode tiket (Contoh: ITH-...)"
+                placeholder="Masukkan kode lengkap atau sebagian awal/akhir kode (Contoh: ITH-... atau 4 karakter terakhir)"
                 required
                 class="flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             >
@@ -58,6 +58,23 @@
             </button>
         </form>
     </div>
+
+    {{-- MULTIPLE PARTIAL MATCHES SELECTOR --}}
+    @if(isset($matchingTransactions) && $matchingTransactions->count() > 1)
+        <div class="bg-white rounded-2xl border border-emerald-200 p-3.5 shadow-sm">
+            <p class="text-[11px] font-bold text-slate-600 mb-2">
+                Ditemukan {{ $matchingTransactions->count() }} kode invoice yang cocok (klik untuk memilih):
+            </p>
+            <div class="flex flex-wrap gap-2">
+                @foreach($matchingTransactions as $match)
+                    <a href="{{ route('petugas.validasi', ['invoice_code' => $match->invoice_code]) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition {{ $transaction && $transaction->id === $match->id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-500' }}">
+                        {{ $match->invoice_code }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- VALIDATION RESULT --}}
     @if(isset($transaction))

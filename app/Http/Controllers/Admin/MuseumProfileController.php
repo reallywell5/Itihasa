@@ -139,8 +139,14 @@ class MuseumProfileController extends Controller
 
         $museum->update($validated);
 
+        $activeTab = $request->input('active_tab', 'info');
+        if (! in_array($activeTab, ['info', 'facilities', 'schedule'], true)) {
+            $activeTab = 'info';
+        }
+
         return redirect()
             ->route('admin.museum.profile.edit', $isSuperAdmin ? ['museum_id' => $museum->id] : [])
+            ->with('active_tab', $activeTab)
             ->with('success', 'Profil dan fasilitas museum berhasil diperbarui.');
     }
 }
