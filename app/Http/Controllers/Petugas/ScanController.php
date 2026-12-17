@@ -91,8 +91,16 @@ class ScanController extends Controller
             }
 
             try {
-                $tx = Transaction::with('booking')->where('invoice_code', $code)->first();
-                if ($tx && $tx->payment_status === 'paid' && ! $tx->isFullyUsed()) {
+                $didSync = DB::transaction(function () use ($item, $code) {
+                    $tx = Transaction::with('booking')
+                        ->where('invoice_code', $code)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $tx || $tx->payment_status !== 'paid' || $tx->isFullyUsed()) {
+                        return false;
+                    }
+
                     $now = ! empty($item['scanned_at']) ? Carbon::parse($item['scanned_at']) : now();
                     $manifestChecked = is_array($item['manifest_checked'] ?? null) ? $item['manifest_checked'] : [];
 
@@ -134,6 +142,10 @@ class ScanController extends Controller
                         'scanned_at' => $now,
                     ]);
 
+                    return true;
+                });
+
+                if ($didSync) {
                     $synced++;
                 } else {
                     $failed++;

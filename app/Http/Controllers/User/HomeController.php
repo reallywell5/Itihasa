@@ -8,6 +8,14 @@ use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
+    private const CATEGORIES = [
+        'museum' => 'Museum Sejarah',
+        'seni' => 'Seni & Galeri',
+        'budaya' => 'Budaya & Etnik',
+        'alam' => 'Alam & Sains',
+        'religius' => 'Religius',
+    ];
+
     public function index(Request $request)
     {
         $allMuseums = Museum::with(['wishlists', 'tickets'])->get();
@@ -52,42 +60,24 @@ class HomeController extends Controller
             });
 
         // Filter Rentang Harga di level query agar kompatibel dengan paginasi
-        if ($request->filled('price_range')) {
-            $range = $request->price_range;
-            if ($range === 'free') {
-                $query->where(function ($q) {
-                    $q->whereDoesntHave('tickets')
-                        ->orWhereHas('tickets', fn ($t) => $t->where('price', 0));
-                });
-            } elseif ($range === 'under_25k') {
-                $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 0)->where('price', '<=', 25000));
-            } elseif ($range === '25k_50k') {
-                $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 25000)->where('price', '<=', 50000));
-            } elseif ($range === 'above_50k') {
-                $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 50000));
-            }
-        }
+        match ($request->price_range) {
+            'free' => $query->where(fn ($q) => $q->whereDoesntHave('tickets')->orWhereHas('tickets', fn ($t) => $t->where('price', 0))),
+            'under_25k' => $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 0)->where('price', '<=', 25000)),
+            '25k_50k' => $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 25000)->where('price', '<=', 50000)),
+            'above_50k' => $query->whereHas('tickets', fn ($t) => $t->where('price', '>', 50000)),
+            default => null,
+        };
 
         // Pengurutan katalog museum
-        if ($sort === 'rating') {
-            $query->orderByRaw('COALESCE(reviews_avg_rating, 0) DESC')->orderBy('name');
-        } elseif ($sort === 'harga_terendah') {
-            $query->orderByRaw('COALESCE(tickets_min_price, 0) ASC')->orderBy('name');
-        } elseif ($sort === 'terpopuler') {
-            $query->orderByDesc('reviews_count')->orderByRaw('COALESCE(reviews_avg_rating, 0) DESC')->orderBy('name');
-        } else {
-            $query->orderBy('name');
-        }
+        match ($sort) {
+            'rating' => $query->orderByRaw('COALESCE(reviews_avg_rating, 0) DESC')->orderBy('name'),
+            'harga_terendah' => $query->orderByRaw('COALESCE(tickets_min_price, 0) ASC')->orderBy('name'),
+            'terpopuler' => $query->orderByDesc('reviews_count')->orderByRaw('COALESCE(reviews_avg_rating, 0) DESC')->orderBy('name'),
+            default => $query->orderBy('name'),
+        };
 
         $museums = $query->get();
-
-        $categories = [
-            'museum' => 'Museum Sejarah',
-            'seni' => 'Seni & Galeri',
-            'budaya' => 'Budaya & Etnik',
-            'alam' => 'Alam & Sains',
-            'religius' => 'Religius',
-        ];
+        $categories = self::CATEGORIES;
 
         return view('user.home', compact('museums', 'cities', 'categories', 'sort', 'totalMuseumCount', 'minCatalogPrice'));
     }
@@ -99,13 +89,7 @@ class HomeController extends Controller
             return response()->json([]);
         }
 
-        $categories = [
-            'museum' => 'Museum Sejarah',
-            'seni' => 'Seni & Galeri',
-            'budaya' => 'Budaya & Etnik',
-            'alam' => 'Alam & Sains',
-            'religius' => 'Religius',
-        ];
+        $categories = self::CATEGORIES;
 
         $museums = Museum::with('tickets')
             ->tap(fn ($q) => $this->applyKeywordFilter($q, $keyword))

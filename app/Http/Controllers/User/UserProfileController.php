@@ -78,10 +78,6 @@ class UserProfileController extends Controller
 
         $totalVisitors = $allPaidForStats->sum(function ($transaction) {
             $booking = $transaction->booking;
-            if (! $booking) {
-                return 0;
-            }
-
             $pax = (int) ($booking->jumlah_anggota ?? 0);
             if ($pax > 0) {
                 return $pax;
@@ -200,11 +196,7 @@ class UserProfileController extends Controller
         $user->save();
 
         if ($emailChanged) {
-            try {
-                $user->sendEmailVerificationNotification();
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal mengirim email verifikasi setelah ubah email: '.$e->getMessage());
-            }
+            rescue(fn () => $user->sendEmailVerificationNotification());
         }
 
         return redirect()

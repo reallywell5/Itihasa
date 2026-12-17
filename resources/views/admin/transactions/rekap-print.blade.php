@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Berita Acara Rekapitulasi Kas - {{ date('d-m-Y', strtotime($date)) }}</title>
+    <title>Cetak Rekap Kas Museum - {{ $periodLabel }}</title>
     @if(file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/main.js'])
     @endif
@@ -20,8 +20,8 @@
     {{-- BAR AKSI ATAS (TIDAK MUNCUL DI PRINT) --}}
     <div class="no-print max-w-4xl mx-auto mb-6 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
         <div>
-            <h1 class="text-sm font-bold text-slate-800">Pratinjau Dokumen Berita Acara Rekap Kas</h1>
-            <p class="text-xs text-slate-500">Tanggal Operasional: {{ \Carbon\Carbon::parse($date)->translatedFormat('l, d F Y') }}</p>
+            <h1 class="text-sm font-bold text-slate-800">Pratinjau Dokumen Rekap Kas Museum</h1>
+            <p class="text-xs text-slate-500">Periode: {{ $periodLabel }}</p>
         </div>
         <div class="flex items-center gap-2">
             <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
@@ -47,7 +47,7 @@
         $museumCity = $isSuperAdmin
             ? 'Jakarta Pusat'
             : ($user->museum?->city ?? 'Bandung');
-        $docNumber = 'BA-KAS/' . date('Ymd', strtotime($date)) . '/' . strtoupper(substr(md5($date . ($user->museum_id ?? 'ALL')), 0, 5));
+        $docNumber = 'BA-KAS/' . strtoupper($periodTitle) . '/' . date('Ymd', strtotime($date)) . '/' . strtoupper(substr(md5($filenameSuffix . ($user->museum_id ?? 'ALL')), 0, 5));
     @endphp
 
     {{-- LEMBAR DOKUMEN BERITA ACARA RESMI --}}
@@ -74,7 +74,7 @@
                         {{ $museumAddress }}
                     </p>
                     <p class="text-[10px] text-black italic">
-                        Layanan Terintegrasi Tiket Digital, Kasir Loket & Pelaporan Keuangan Harian
+                        Layanan Terintegrasi Tiket Digital, Kasir Loket & Pelaporan Keuangan Museum
                     </p>
                 </div>
             </div>
@@ -83,7 +83,7 @@
         {{-- METADATA & NOMOR BERITA ACARA --}}
         <div class="text-center mb-6">
             <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-black underline underline-offset-4">
-                BERITA ACARA REKAPITULASI PENUTUPAN KAS HARIAN
+                BERITA ACARA REKAPITULASI KAS MUSEUM ({{ strtoupper($periodTitle) }})
             </h2>
             <p class="text-xs font-bold text-black mt-1 font-mono">
                 NOMOR: {{ $docNumber }}
@@ -94,8 +94,8 @@
         <div class="mb-5 text-xs text-black border border-black p-3 bg-white space-y-1 leading-relaxed">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
                 <div>
-                    <span class="font-bold w-36 inline-block">Hari, Tanggal Kunjungan</span>
-                    <span>: {{ \Carbon\Carbon::parse($date)->translatedFormat('l, d F Y') }}</span>
+                    <span class="font-bold w-36 inline-block">Periode Rekap</span>
+                    <span>: {{ $periodLabel }}</span>
                 </div>
                 <div>
                     <span class="font-bold w-36 inline-block">Waktu Cetak Berkas</span>

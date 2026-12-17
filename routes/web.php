@@ -103,7 +103,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 
     Route::get('/dashboard', [DashboardWebController::class, 'index'])->name('admin.dashboard');
 
-    Route::resource('petugas', PetugasController::class)->names([
+    Route::resource('petugas', PetugasController::class)->except(['show'])->names([
         'index' => 'admin.petugas.index',
         'create' => 'admin.petugas.create',
         'store' => 'admin.petugas.store',
@@ -124,7 +124,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/profile', [AdminProfileController::class, 'edit'])->name('admin.profile.edit');
     Route::put('/profile', [AdminProfileController::class, 'update'])->name('admin.profile.update');
 
-    Route::resource('tickets', TicketWebController::class);
+    Route::resource('tickets', TicketWebController::class)->except(['show']);
     Route::resource('users', UserWebController::class)->middleware('super_admin');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])
         ->name('admin.audit-logs.index')

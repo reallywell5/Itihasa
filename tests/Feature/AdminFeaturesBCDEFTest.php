@@ -332,6 +332,25 @@ class AdminFeaturesBCDEFTest extends TestCase
             ->assertSee('GLOBAL10');
     }
 
+    public function test_special_date_quota_override_does_not_force_closed_when_unchecked(): void
+    {
+        $date = Carbon::tomorrow()->toDateString();
+
+        $this->actingAs($this->adminUser)
+            ->post(route('admin.special-dates.store'), [
+                'date' => $date,
+                'quota_override' => 25,
+                'notes' => 'Kuota terbatas tamu VIP',
+            ])
+            ->assertRedirect(route('admin.special-dates.index'));
+
+        $this->assertDatabaseHas('museum_special_dates', [
+            'museum_id' => $this->museum->id,
+            'is_closed' => false,
+            'quota_override' => 25,
+        ]);
+    }
+
     /**
      * Fitur D Admin: Admin Museum dapat melihat rekap tutup kas harian & mengunduh CSV.
      */
@@ -372,7 +391,7 @@ class AdminFeaturesBCDEFTest extends TestCase
 
         $printResponse = $this->actingAs($this->adminUser)->get(route('admin.transactions.rekap.print', ['date' => $today]));
         $printResponse->assertStatus(200);
-        $printResponse->assertSee('BERITA ACARA REKAPITULASI PENUTUPAN KAS HARIAN');
+        $printResponse->assertSee('BERITA ACARA REKAPITULASI KAS MUSEUM (HARIAN)');
         $printResponse->assertSee('ITH-REKAPTEST');
         $printResponse->assertSee('Agus Loket');
 

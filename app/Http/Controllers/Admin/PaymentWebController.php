@@ -62,9 +62,7 @@ class PaymentWebController extends Controller
 
         $payment->load(['transaction.booking.user', 'transaction.booking.museum']);
 
-        if (! $user->isSuperAdmin() && $payment->transaction?->booking?->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke data pembayaran ini.');
-        }
+        abort_if(! $user->isSuperAdmin() && $payment->transaction?->booking?->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki akses ke data pembayaran ini.');
 
         return view('admin.payments.show', compact('payment'));
     }

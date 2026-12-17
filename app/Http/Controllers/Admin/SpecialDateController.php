@@ -56,7 +56,7 @@ class SpecialDateController extends Controller
             'date.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
         ]);
 
-        $isClosed = $request->boolean('is_closed', true);
+        $isClosed = $request->boolean('is_closed');
 
         MuseumSpecialDate::updateOrCreate(
             [
@@ -78,10 +78,7 @@ class SpecialDateController extends Controller
     public function destroy(MuseumSpecialDate $specialDate)
     {
         $user = Auth::user();
-
-        if (! $user->isSuperAdmin() && $specialDate->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk menghapus jadwal museum ini.');
-        }
+        abort_if(! $user->isSuperAdmin() && $specialDate->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki akses untuk menghapus jadwal museum ini.');
 
         $specialDate->delete();
 

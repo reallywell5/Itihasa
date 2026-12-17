@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Rekap Tutup Kas Harian & Finansial Loket')
+@section('title', 'Rekap Kas Museum')
 
 @section('content')
 @php
@@ -14,42 +14,96 @@
     $museumCity = $isSuperAdmin
         ? 'Jakarta Pusat'
         : ($user->museum?->city ?? 'Bandung');
-    $docNumber = 'BA-KAS/' . date('Ymd', strtotime($date)) . '/' . strtoupper(substr(md5($date . ($user->museum_id ?? 'ALL')), 0, 5));
+    $docNumber = 'BA-KAS/' . strtoupper($periodTitle) . '/' . date('Ymd', strtotime($date)) . '/' . strtoupper(substr(md5($filenameSuffix . ($user->museum_id ?? 'ALL')), 0, 5));
+    $queryParams = array_filter([
+        'period' => $period,
+        'date' => in_array($period, ['daily', 'weekly'], true) ? $date : null,
+        'month' => $period === 'monthly' ? $month : null,
+        'year' => $period === 'yearly' ? $year : null,
+    ], fn ($v) => $v !== null);
 @endphp
 
 <div class="max-w-7xl mx-auto space-y-6">
 
     {{-- TOP ACTION BAR --}}
-    <div class="print:hidden bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-            <h1 class="text-lg sm:text-xl font-bold text-slate-800">
-                Rekap Tutup Kas Harian
-            </h1>
+    <div class="print:hidden bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-slate-800">
+                    Rekap Kas Museum
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Periode aktif: <strong class="text-[#1e3a8a]">{{ $periodLabel }}</strong>
+                </p>
+            </div>
+
+            {{-- PERIOD TABS: HARIAN, MINGGUAN, BULANAN, TAHUNAN (1 TAHUN) --}}
+            <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                @foreach([
+                    'daily' => 'Harian',
+                    'weekly' => 'Mingguan',
+                    'monthly' => 'Bulanan',
+                    'yearly' => 'Tahunan',
+                ] as $key => $label)
+                    <a href="{{ route('admin.transactions.rekap', ['period' => $key]) }}"
+                       class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $period === $key ? 'bg-[#1e3a8a] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
         </div>
 
-        {{-- DATE FILTER & ACTIONS --}}
-        <div class="flex flex-wrap items-center gap-2">
-            <form method="GET" action="{{ route('admin.transactions.rekap') }}" class="flex items-center gap-2">
-                <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
-                       class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
-                <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
-                    Filter
-                </button>
+        {{-- FILTER & ACTIONS --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <form method="GET" action="{{ route('admin.transactions.rekap') }}" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="period" value="{{ $period }}">
+
+                @if($period === 'daily')
+                    <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
+                           class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                    <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
+                        Terapkan
+                    </button>
+                @elseif($period === 'weekly')
+                    <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
+                           class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                    <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
+                        Terapkan Minggu
+                    </button>
+                    <span class="text-[11px] text-slate-500">
+                        ({{ $startDate->translatedFormat('d M Y') }} – {{ $endDate->translatedFormat('d M Y') }})
+                    </span>
+                @elseif($period === 'monthly')
+                    <input type="month" name="month" value="{{ $month }}" max="{{ date('Y-m') }}"
+                           class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                    <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
+                        Terapkan Bulan
+                    </button>
+                @else
+                    <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-[#1e3a8a]">
+                        <span>Tahun {{ $year }}</span>
+                        <span class="text-[10px] font-medium text-blue-700 bg-white px-2 py-0.5 rounded-full border border-blue-100">
+                            Batas Rekap 1 Tahun
+                        </span>
+                    </div>
+                @endif
             </form>
 
-            <a href="{{ route('admin.transactions.export', ['date' => $date]) }}"
-               class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
-                <span>Unduh CSV</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.transactions.export', $queryParams) }}"
+                   class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
+                    <span>Unduh CSV</span>
+                </a>
 
-            <a href="{{ route('admin.transactions.rekap.print', ['date' => $date]) }}"
-               target="_blank"
-               class="px-4 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                <span>Cetak Rekap</span>
-            </a>
+                <a href="{{ route('admin.transactions.rekap.print', $queryParams) }}"
+                   target="_blank"
+                   class="px-4 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    <span>Cetak Rekap</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -84,7 +138,7 @@
         <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Rincian Transaksi {{ \Carbon\Carbon::parse($date)->translatedFormat('d F Y') }}
+                    Rincian Transaksi — {{ $periodLabel }}
                 </h2>
                 <span class="text-xs text-slate-500">
                     Total: <strong>{{ $transactions->count() }}</strong> data
@@ -93,7 +147,7 @@
 
             @if($transactions->isEmpty())
                 <div class="text-center py-12 text-xs text-slate-400">
-                    Tidak ada transaksi lunas pada tanggal {{ \Carbon\Carbon::parse($date)->translatedFormat('d F Y') }}.
+                    Tidak ada transaksi lunas pada periode {{ $periodLabel }}.
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -120,7 +174,7 @@
                                 @endphp
                                 <tr class="hover:bg-slate-50/70 transition">
                                     <td class="px-4 py-3 text-slate-400 whitespace-nowrap">
-                                        {{ $tx->created_at?->format('H:i:s') }}
+                                        {{ $period === 'daily' ? $tx->created_at?->format('H:i:s') : $tx->created_at?->format('d/m/Y H:i') }}
                                     </td>
                                     <td class="px-4 py-3 font-mono font-bold text-slate-800 whitespace-nowrap">
                                         {{ $tx->invoice_code }}
@@ -205,7 +259,7 @@
                         {{ $museumAddress }}
                     </p>
                     <p class="text-[10px] text-black italic">
-                        Layanan Terintegrasi Tiket Digital, Kasir Loket & Pelaporan Keuangan Harian
+                        Layanan Terintegrasi Tiket Digital, Kasir Loket & Pelaporan Keuangan Museum
                     </p>
                 </div>
             </div>
@@ -214,7 +268,7 @@
         {{-- METADATA & NOMOR BERITA ACARA --}}
         <div class="text-center mb-6">
             <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-black underline underline-offset-4">
-                BERITA ACARA REKAPITULASI PENUTUPAN KAS HARIAN
+                BERITA ACARA REKAPITULASI KAS MUSEUM ({{ strtoupper($periodTitle) }})
             </h2>
             <p class="text-xs font-bold text-black mt-1 font-mono">
                 NOMOR: {{ $docNumber }}
@@ -225,8 +279,8 @@
         <div class="mb-5 text-xs text-black border border-black p-3 bg-white space-y-1 leading-relaxed">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
                 <div>
-                    <span class="font-bold w-36 inline-block">Hari, Tanggal Kunjungan</span>
-                    <span>: {{ \Carbon\Carbon::parse($date)->translatedFormat('l, d F Y') }}</span>
+                    <span class="font-bold w-36 inline-block">Periode Rekap</span>
+                    <span>: {{ $periodLabel }}</span>
                 </div>
                 <div>
                     <span class="font-bold w-36 inline-block">Waktu Cetak Berkas</span>

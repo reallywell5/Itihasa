@@ -165,17 +165,6 @@ class UserWebController extends Controller
                 ->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
         }
 
-        // Cegah penghapusan super_admin terakhir yang tersisa
-        if ($user->role === 'super_admin') {
-            $totalSuperAdmin = User::where('role', 'super_admin')->count();
-
-            if ($totalSuperAdmin <= 1) {
-                return redirect()
-                    ->route('users.index')
-                    ->with('error', 'Tidak bisa menghapus Super Admin terakhir. Sistem wajib punya minimal 1 Super Admin.');
-            }
-        }
-
         $deletedId = $user->id;
         $deletedName = $user->name;
         $deletedEmail = $user->email;

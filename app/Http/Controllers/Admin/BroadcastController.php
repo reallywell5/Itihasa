@@ -79,10 +79,7 @@ class BroadcastController extends Controller
     {
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
-
-        if (! $isSuperAdmin && $broadcast->museum_id !== null && $broadcast->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk melihat pengumuman museum lain.');
-        }
+        abort_if(! $isSuperAdmin && $broadcast->museum_id !== null && $broadcast->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki hak akses untuk melihat pengumuman museum lain.');
 
         $broadcast->load(['creator', 'museum']);
 
@@ -98,42 +95,8 @@ class BroadcastController extends Controller
     {
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
-
-        $rules = [
-            'title' => 'required|string|max:255',
-            'message' => 'required|string',
-            'category' => 'nullable|string|in:operasional,kebijakan,pemeliharaan,tiket,darurat,umum',
-            'urgency' => 'required|in:info,warning,danger,success',
-            'display_type' => 'nullable|in:bell,banner,popup',
-            'expires_at' => 'nullable|date',
-            'is_active' => 'nullable|boolean',
-        ];
-
-        if ($isSuperAdmin) {
-            $rules['target_role'] = 'required|in:all,admin,staff,super_admin';
-        }
-
-        $validated = $request->validate($rules, [
-            'title.required' => 'Judul pengumuman wajib diisi.',
-            'message.required' => 'Isi pesan / pengumuman wajib diisi.',
-            'urgency.required' => 'Tingkat urgensi wajib dipilih.',
-        ]);
-
-        $validated['category'] = $validated['category'] ?? 'umum';
-        $validated['display_type'] = $validated['display_type'] ?? 'banner';
+        $validated = $this->validateBroadcastPayload($request, true);
         $validated['created_by_user_id'] = $user->id;
-        $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : true;
-        $validated['expires_at'] = ! empty($validated['expires_at']) ? $validated['expires_at'] : null;
-
-        if ($isSuperAdmin) {
-            // Super Admin: pengumuman internal sistem ke admin & petugas
-            $validated['museum_id'] = null;
-            $validated['target_role'] = $validated['target_role'] ?? 'all';
-        } else {
-            // Admin Museum: pengumuman lokal museum kepada pengunjung
-            $validated['museum_id'] = $user->museum_id;
-            $validated['target_role'] = 'visitor';
-        }
 
         Broadcast::create($validated);
 
@@ -148,12 +111,8 @@ class BroadcastController extends Controller
      */
     public function edit(Broadcast $broadcast)
     {
-        $user = Auth::user();
+        $user = $this->authorizeBroadcast($broadcast);
         $isSuperAdmin = $user->isSuperAdmin();
-
-        if (! $isSuperAdmin && $broadcast->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengubah pengumuman ini.');
-        }
 
         return view('admin.broadcasts.edit', compact('broadcast', 'isSuperAdmin', 'user'));
     }
@@ -163,12 +122,62 @@ class BroadcastController extends Controller
      */
     public function update(Request $request, Broadcast $broadcast)
     {
+        $this->authorizeBroadcast($broadcast);
+
+        $broadcast->update($this->validateBroadcastPayload($request, false));
+
+        return redirect()->route('admin.broadcasts.index')
+            ->with('success', 'Pengumuman berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus pengumuman broadcast.
+     */
+    public function destroy(Broadcast $broadcast)
+    {
+        $this->authorizeBroadcast($broadcast);
+
+        $broadcast->delete();
+
+        return redirect()->route('admin.broadcasts.index')
+            ->with('success', 'Pengumuman berhasil dihapus.');
+    }
+
+    /**
+     * Toggle status aktif/nonaktif pengumuman.
+     */
+    public function toggle(Broadcast $broadcast)
+    {
+        $this->authorizeBroadcast($broadcast);
+
+        if (! $broadcast->is_active && $broadcast->isExpired()) {
+            return back()->with('error', 'Pengumuman ini tidak dapat diaktifkan kembali karena telah melewati masa berlaku. Silakan perpanjang tanggal kedaluwarsa melalui menu Edit.');
+        }
+
+        $broadcast->update([
+            'is_active' => ! $broadcast->is_active,
+        ]);
+
+        $statusText = $broadcast->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Pengumuman berhasil {$statusText}.");
+    }
+
+    private function authorizeBroadcast(Broadcast $broadcast)
+    {
+        $user = Auth::user();
+        abort_if(! $user->isSuperAdmin() && $broadcast->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki hak akses untuk mengelola pengumuman ini.');
+
+        return $user;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateBroadcastPayload(Request $request, bool $defaultActive): array
+    {
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
-
-        if (! $isSuperAdmin && $broadcast->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengubah pengumuman ini.');
-        }
 
         $rules = [
             'title' => 'required|string|max:255',
@@ -192,63 +201,11 @@ class BroadcastController extends Controller
 
         $validated['category'] = $validated['category'] ?? 'umum';
         $validated['display_type'] = $validated['display_type'] ?? 'banner';
-        $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : false;
+        $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : $defaultActive;
         $validated['expires_at'] = ! empty($validated['expires_at']) ? $validated['expires_at'] : null;
+        $validated['museum_id'] = $isSuperAdmin ? null : $user->museum_id;
+        $validated['target_role'] = $isSuperAdmin ? ($validated['target_role'] ?? 'all') : 'visitor';
 
-        if ($isSuperAdmin) {
-            $validated['museum_id'] = null;
-            $validated['target_role'] = $validated['target_role'] ?? 'all';
-        } else {
-            $validated['museum_id'] = $user->museum_id;
-            $validated['target_role'] = 'visitor';
-        }
-
-        $broadcast->update($validated);
-
-        return redirect()->route('admin.broadcasts.index')
-            ->with('success', 'Pengumuman berhasil diperbarui.');
-    }
-
-    /**
-     * Hapus pengumuman broadcast.
-     */
-    public function destroy(Broadcast $broadcast)
-    {
-        $user = Auth::user();
-        $isSuperAdmin = $user->isSuperAdmin();
-
-        if (! $isSuperAdmin && $broadcast->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk menghapus pengumuman ini.');
-        }
-
-        $broadcast->delete();
-
-        return redirect()->route('admin.broadcasts.index')
-            ->with('success', 'Pengumuman berhasil dihapus.');
-    }
-
-    /**
-     * Toggle status aktif/nonaktif pengumuman.
-     */
-    public function toggle(Broadcast $broadcast)
-    {
-        $user = Auth::user();
-        $isSuperAdmin = $user->isSuperAdmin();
-
-        if (! $isSuperAdmin && $broadcast->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengubah status pengumuman ini.');
-        }
-
-        if (! $broadcast->is_active && $broadcast->isExpired()) {
-            return back()->with('error', 'Pengumuman ini tidak dapat diaktifkan kembali karena telah melewati masa berlaku. Silakan perpanjang tanggal kedaluwarsa melalui menu Edit.');
-        }
-
-        $broadcast->update([
-            'is_active' => ! $broadcast->is_active,
-        ]);
-
-        $statusText = $broadcast->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Pengumuman berhasil {$statusText}.");
+        return $validated;
     }
 }

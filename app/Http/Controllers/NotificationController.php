@@ -78,9 +78,6 @@ class NotificationController extends Controller
     public function getRecent(Request $request)
     {
         $user = Auth::user();
-        if (! $user) {
-            return response()->json(['unread_count' => 0, 'items' => []]);
-        }
 
         return response()->json([
             'unread_count' => $this->notificationService->getUnreadCount($user),

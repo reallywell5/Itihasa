@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
@@ -16,10 +17,7 @@ class PaymentController extends Controller
     {
         $booking = Booking::with('museum')->findOrFail($bookingId);
 
-        // Hanya pemilik booking yang boleh akses halaman pembayaran ini
-        if ($booking->user_id !== Auth::id()) {
-            abort(403);
-        }
+        abort_if($booking->user_id !== Auth::id(), 403);
 
         return view('user.transaction.index', compact('booking'));
     }
@@ -32,10 +30,7 @@ class PaymentController extends Controller
 
         $booking = Booking::findOrFail($bookingId);
 
-        // Hanya pemilik booking yang boleh membuat transaksi dari booking ini
-        if ($booking->user_id !== Auth::id()) {
-            abort(403);
-        }
+        abort_if($booking->user_id !== Auth::id(), 403);
 
         // Cegah duplikasi transaksi: jika booking sudah lunas, langsung arahkan ke detail transaksi
         $existingPaid = Transaction::where('booking_id', $booking->id)
@@ -102,10 +97,7 @@ class PaymentController extends Controller
             'booking.user',
         ])->findOrFail($transactionId);
 
-        // Hanya pemilik transaksi yang boleh melihat halaman pembayaran ini
-        if ($transaction->booking->user_id !== Auth::id()) {
-            abort(403);
-        }
+        abort_if($transaction->booking->user_id !== Auth::id(), 403);
 
         // Cek apakah transaksi sudah lewat 15 menit
         if (
@@ -119,11 +111,7 @@ class PaymentController extends Controller
 
             $this->syncPaymentStatus($transaction, 'failed');
 
-            try {
-                app(NotificationService::class)->notifyPaymentFailed($transaction, 'Waktu pembayaran telah habis (15 menit).');
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal notifikasi payment failed: '.$e->getMessage());
-            }
+            rescue(fn () => app(NotificationService::class)->notifyPaymentFailed($transaction, 'Waktu pembayaran telah habis (15 menit).'));
 
             return redirect()
                 ->route('user.home')
@@ -136,56 +124,63 @@ class PaymentController extends Controller
 
     public function confirm($transactionId)
     {
-        $transaction = Transaction::with('booking')->findOrFail($transactionId);
+        $ownerCheck = Transaction::with('booking')->findOrFail($transactionId);
 
-        if ($transaction->booking->user_id !== Auth::id()) {
-            abort(403);
-        }
+        abort_if($ownerCheck->booking->user_id !== Auth::id(), 403);
 
-        // Jika sudah paid, langsung redirect ke halaman transaksi
-        if ($transaction->payment_status == 'paid') {
+        $outcome = DB::transaction(function () use ($transactionId) {
+            $transaction = Transaction::with('booking')
+                ->where('id', $transactionId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($transaction->payment_status === 'paid') {
+                return ['status' => 'already_paid', 'transaction' => $transaction];
+            }
+
+            if ($transaction->payment_status === 'failed') {
+                return ['status' => 'failed', 'transaction' => $transaction];
+            }
+
+            if ($transaction->expired_at && now()->greaterThan($transaction->expired_at)) {
+                $transaction->update(['payment_status' => 'failed']);
+                $this->syncPaymentStatus($transaction, 'failed');
+
+                return ['status' => 'expired', 'transaction' => $transaction];
+            }
+
+            $transaction->update(['payment_status' => 'paid']);
+
+            if ($transaction->booking) {
+                $transaction->booking->update(['status' => 'active']);
+            }
+
+            $this->syncPaymentStatus($transaction, 'paid', now());
+
+            return ['status' => 'paid', 'transaction' => $transaction];
+        });
+
+        $transaction = $outcome['transaction'];
+
+        if ($outcome['status'] === 'already_paid') {
             return redirect()
                 ->route('user.transaction.show', $transaction->id)
                 ->with('swal_info', 'Transaksi ini sudah dikonfirmasi sebelumnya.');
         }
 
-        // Jika sudah failed, tolak
-        if ($transaction->payment_status == 'failed') {
+        if ($outcome['status'] === 'failed') {
             return back()
                 ->with('error', 'Transaksi sudah kedaluwarsa.')
                 ->with('swal_error', 'Transaksi sudah kedaluwarsa.');
         }
 
-        // Jika masih pending tapi sudah lewat expired_at, update ke failed
-        if (now()->greaterThan($transaction->expired_at)) {
-            $transaction->update([
-                'payment_status' => 'failed',
-            ]);
-
-            $this->syncPaymentStatus($transaction, 'failed');
-
+        if ($outcome['status'] === 'expired') {
             return back()
                 ->with('error', 'Waktu pembayaran telah habis. Silakan lakukan pemesanan kembali.')
                 ->with('swal_error', 'Waktu pembayaran telah habis. Silakan lakukan pemesanan kembali.');
         }
 
-        $transaction->update([
-            'payment_status' => 'paid',
-        ]);
-
-        if ($transaction->booking) {
-            $transaction->booking->update([
-                'status' => 'active',
-            ]);
-        }
-
-        $this->syncPaymentStatus($transaction, 'paid', now());
-
-        try {
-            app(NotificationService::class)->notifyPaymentSuccess($transaction);
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal notifikasi payment success: '.$e->getMessage());
-        }
+        rescue(fn () => app(NotificationService::class)->notifyPaymentSuccess($transaction));
 
         return redirect()
             ->route('user.transaction.show', $transaction->id)
@@ -195,23 +190,14 @@ class PaymentController extends Controller
 
     private function syncPaymentStatus(Transaction $transaction, string $status, $paidAt = null): void
     {
-        $payment = Payment::where('transaction_id', $transaction->id)->latest()->first();
-
-        if ($payment) {
-            $payment->update([
+        Payment::updateOrCreate(
+            ['transaction_id' => $transaction->id],
+            [
+                'payment_method' => $transaction->payment_method,
+                'amount' => $transaction->total_amount,
                 'payment_status' => $status,
                 'paid_at' => $paidAt,
-            ]);
-
-            return;
-        }
-
-        Payment::create([
-            'transaction_id' => $transaction->id,
-            'payment_method' => $transaction->payment_method,
-            'amount' => $transaction->total_amount,
-            'payment_status' => $status,
-            'paid_at' => $paidAt,
-        ]);
+            ]
+        );
     }
 }

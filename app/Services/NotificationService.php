@@ -20,57 +20,42 @@ class NotificationService
     {
         $user = $booking->user;
         $museum = $booking->museum;
-        $transaction = $booking->transaction;
 
-        if (! $user || ! $transaction) {
+        if (! $user) {
             return;
         }
 
         $totalPax = ($booking->adult_qty ?? 0) + ($booking->student_qty ?? 0) + ($booking->child_qty ?? 0);
-        $totalFormatted = 'Rp '.number_format($transaction->total_amount, 0, ',', '.');
+        $totalFormatted = 'Rp '.number_format((int) $booking->total_price, 0, ',', '.');
         $museumName = $museum->name ?? 'Museum';
 
-        // 1. Notifikasi ke Pengunjung (User)
         SystemNotification::create([
             'user_id' => $user->id,
             'category' => 'pesanan_baru',
             'title' => 'Pesanan Tiket Dibuat',
-            'message' => "Pesanan tiket {$museumName} ({$totalPax} pax) dengan invoice {$transaction->invoice_code} berhasil dibuat. Total: {$totalFormatted}. Silakan selesaikan pembayaran sebelum batas waktu.",
+            'message' => "Pesanan tiket {$museumName} ({$totalPax} pax) berhasil dibuat. Total: {$totalFormatted}. Silakan selesaikan pembayaran sebelum batas waktu.",
             'action_url' => route('user.payment', $booking->id),
             'urgency' => 'info',
             'data' => [
                 'booking_id' => $booking->id,
-                'transaction_id' => $transaction->id,
-                'invoice_code' => $transaction->invoice_code,
                 'museum_name' => $museumName,
                 'pax' => $totalPax,
             ],
         ]);
 
-        // 2. Notifikasi ke Admin Pengelola Museum Terkait
-        if ($museum) {
-            $admins = User::where('role', 'admin')
-                ->where('museum_id', $museum->id)
-                ->get();
-
-            foreach ($admins as $admin) {
-                SystemNotification::create([
-                    'user_id' => $admin->id,
-                    'category' => 'pesanan_baru',
-                    'title' => 'Pesanan Tiket Masuk',
-                    'message' => "Pengunjung {$user->name} membuat pesanan baru {$totalPax} tiket ({$transaction->invoice_code}) untuk kunjungan tanggal ".Carbon::parse($booking->visit_date)->translatedFormat('d M Y').'.',
-                    'action_url' => route('transactions.show', $transaction->id),
-                    'urgency' => 'info',
-                    'data' => [
-                        'booking_id' => $booking->id,
-                        'transaction_id' => $transaction->id,
-                        'invoice_code' => $transaction->invoice_code,
-                        'customer_name' => $user->name,
-                        'pax' => $totalPax,
-                    ],
-                ]);
-            }
-        }
+        $this->notifyMuseumAdmins(
+            $museum?->id,
+            'pesanan_baru',
+            'Pesanan Tiket Masuk',
+            "Pengunjung {$user->name} membuat pesanan baru {$totalPax} tiket untuk kunjungan tanggal ".Carbon::parse($booking->visit_date)->translatedFormat('d M Y').'.',
+            route('admin.transactions.rekap'),
+            'info',
+            [
+                'booking_id' => $booking->id,
+                'customer_name' => $user->name,
+                'pax' => $totalPax,
+            ]
+        );
     }
 
     /**
@@ -106,28 +91,19 @@ class NotificationService
             ]);
         }
 
-        // 2. Notifikasi ke Admin Museum
-        if ($museum) {
-            $admins = User::where('role', 'admin')
-                ->where('museum_id', $museum->id)
-                ->get();
-
-            foreach ($admins as $admin) {
-                SystemNotification::create([
-                    'user_id' => $admin->id,
-                    'category' => 'pembayaran_sukses',
-                    'title' => 'Pembayaran Tiket Lunas',
-                    'message' => "Transaksi {$transaction->invoice_code} ({$totalPax} pax - {$totalFormatted}) dari {$user?->name} telah berhasil dibayar.",
-                    'action_url' => route('transactions.show', $transaction->id),
-                    'urgency' => 'success',
-                    'data' => [
-                        'transaction_id' => $transaction->id,
-                        'invoice_code' => $transaction->invoice_code,
-                        'amount' => $transaction->total_amount,
-                    ],
-                ]);
-            }
-        }
+        $this->notifyMuseumAdmins(
+            $museum?->id,
+            'pembayaran_sukses',
+            'Pembayaran Tiket Lunas',
+            "Transaksi {$transaction->invoice_code} ({$totalPax} pax - {$totalFormatted}) dari {$user?->name} telah berhasil dibayar.",
+            route('admin.transactions.rekap'),
+            'success',
+            [
+                'transaction_id' => $transaction->id,
+                'invoice_code' => $transaction->invoice_code,
+                'amount' => $transaction->total_amount,
+            ]
+        );
     }
 
     /**
@@ -187,27 +163,53 @@ class NotificationService
             ]);
         }
 
-        // 2. Notifikasi ke Admin Museum
-        if ($museum) {
-            $admins = User::where('role', 'admin')
-                ->where('museum_id', $museum->id)
-                ->get();
+        $this->notifyMuseumAdmins(
+            $museum?->id,
+            'validasi_gate',
+            'Pengunjung Masuk Gate',
+            "Tiket {$transaction->invoice_code} ({$scannedPax} pax) telah berhasil divalidasi masuk oleh staf scanner.",
+            route('admin.transactions.rekap'),
+            'info',
+            [
+                'transaction_id' => $transaction->id,
+                'invoice_code' => $transaction->invoice_code,
+                'scanned_pax' => $scannedPax,
+            ]
+        );
+    }
 
-            foreach ($admins as $admin) {
-                SystemNotification::create([
-                    'user_id' => $admin->id,
-                    'category' => 'validasi_gate',
-                    'title' => 'Pengunjung Masuk Gate',
-                    'message' => "Tiket {$transaction->invoice_code} ({$scannedPax} pax) telah berhasil divalidasi masuk oleh staf scanner.",
-                    'action_url' => route('transactions.show', $transaction->id),
-                    'urgency' => 'info',
-                    'data' => [
-                        'transaction_id' => $transaction->id,
-                        'invoice_code' => $transaction->invoice_code,
-                        'scanned_pax' => $scannedPax,
-                    ],
-                ]);
-            }
+    /**
+     * Kirim notifikasi sistem ke seluruh Admin pengelola museum tertentu.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function notifyMuseumAdmins(
+        ?int $museumId,
+        string $category,
+        string $title,
+        string $message,
+        string $actionUrl,
+        string $urgency,
+        array $data
+    ): void {
+        if (! $museumId) {
+            return;
+        }
+
+        $admins = User::where('role', 'admin')
+            ->where('museum_id', $museumId)
+            ->get();
+
+        foreach ($admins as $admin) {
+            SystemNotification::create([
+                'user_id' => $admin->id,
+                'category' => $category,
+                'title' => $title,
+                'message' => $message,
+                'action_url' => $actionUrl,
+                'urgency' => $urgency,
+                'data' => $data,
+            ]);
         }
     }
 

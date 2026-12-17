@@ -35,46 +35,28 @@ class TicketWebController extends Controller
 
     public function create()
     {
-        $user = Auth::user();
+        $user = $this->authorizeMuseumAdmin();
 
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
-        }
-
-        if (! $user->museum_id || ! Museum::where('id', $user->museum_id)->exists()) {
+        if (! $this->hasAssignedMuseum($user)) {
             return redirect()->route('tickets.index')
                 ->with('error', 'Akun Admin Anda belum terhubung dengan data museum. Silakan hubungi Super Admin.');
         }
 
-        $museums = Museum::where('id', $user->museum_id)->get();
-
         return view('admin.tickets.create', [
-            'museums' => $museums,
+            'museums' => Museum::where('id', $user->museum_id)->get(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $user = Auth::user();
+        $user = $this->authorizeMuseumAdmin();
 
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
-        }
-
-        if (! $user->museum_id || ! Museum::where('id', $user->museum_id)->exists()) {
+        if (! $this->hasAssignedMuseum($user)) {
             return redirect()->route('tickets.index')
                 ->with('error', 'Akun Admin Anda belum terhubung dengan data museum. Silakan hubungi Super Admin.');
         }
 
-        $validated = $request->validate([
-            'ticket_name' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'slot' => 'required|integer|min:1',
-        ]);
-
-        $validated['museum_id'] = $user->museum_id;
-
-        Ticket::create($validated);
+        Ticket::create($this->validateTicket($request, (int) $user->museum_id));
 
         return redirect()
             ->route('tickets.index')
@@ -83,78 +65,63 @@ class TicketWebController extends Controller
 
     public function edit(Ticket $ticket)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
-        }
-
-        if ($ticket->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke tiket museum ini.');
-        }
-
-        $museums = Museum::where('id', $user->museum_id)->get();
+        $user = $this->authorizeMuseumAdmin($ticket);
 
         return view('admin.tickets.edit', [
             'ticket' => $ticket,
-            'museums' => $museums,
+            'museums' => Museum::where('id', $user->museum_id)->get(),
         ]);
     }
 
     public function update(Request $request, Ticket $ticket)
     {
-        $user = Auth::user();
+        $user = $this->authorizeMuseumAdmin($ticket);
 
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
-        }
-
-        if ($ticket->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke tiket museum ini.');
-        }
-
-        $validated = $request->validate([
-            'ticket_name' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
-            'slot' => 'required|integer|min:1',
-        ]);
-
-        $validated['museum_id'] = $user->museum_id;
-
-        $ticket->update($validated);
+        $ticket->update($this->validateTicket($request, (int) $user->museum_id));
 
         return redirect()
             ->route('tickets.index')
             ->with('success', 'Tiket berhasil diperbarui!');
     }
 
-    public function show(Ticket $ticket)
-    {
-        $user = Auth::user();
-
-        if (! $user->isSuperAdmin() && $ticket->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke tiket museum ini.');
-        }
-
-        return redirect()->route('tickets.index');
-    }
-
     public function destroy(Ticket $ticket)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
-        }
-
-        if ($ticket->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke tiket museum ini.');
-        }
+        $this->authorizeMuseumAdmin($ticket);
 
         $ticket->delete();
 
         return redirect()
             ->route('tickets.index')
             ->with('success', 'Tiket berhasil dihapus.');
+    }
+
+    private function authorizeMuseumAdmin(?Ticket $ticket = null)
+    {
+        $user = Auth::user();
+        abort_if($user->isSuperAdmin(), 403, 'Super Admin hanya memiliki akses pemantauan data. Pengelolaan tiket dilakukan oleh Admin Museum.');
+        abort_if($ticket && $ticket->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki akses ke tiket museum ini.');
+
+        return $user;
+    }
+
+    private function hasAssignedMuseum($user): bool
+    {
+        return (bool) $user->museum_id && Museum::where('id', $user->museum_id)->exists();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateTicket(Request $request, int $museumId): array
+    {
+        $validated = $request->validate([
+            'ticket_name' => 'required|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'slot' => 'required|integer|min:1',
+        ]);
+
+        $validated['museum_id'] = $museumId;
+
+        return $validated;
     }
 }

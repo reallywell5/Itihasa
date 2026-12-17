@@ -65,9 +65,7 @@ class QRCodeController extends Controller
     {
         $staffMuseumId = auth()->user()->museum_id;
 
-        if ($staffMuseumId && $transaction->booking?->museum_id !== $staffMuseumId) {
-            abort(403, 'Akses ditolak. Tiket ini bukan untuk museum Anda.');
-        }
+        abort_if($staffMuseumId && $transaction->booking?->museum_id !== $staffMuseumId, 403, 'Akses ditolak. Tiket ini bukan untuk museum Anda.');
 
         $transaction->load(['booking.user', 'booking.museum']);
 

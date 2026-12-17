@@ -103,10 +103,7 @@ class GalleryWebController extends Controller
     public function destroy(MuseumGallery $gallery): RedirectResponse
     {
         $user = Auth::user();
-
-        if (! $user->isSuperAdmin() && $gallery->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk menghapus foto museum ini.');
-        }
+        abort_if(! $user->isSuperAdmin() && $gallery->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki akses untuk menghapus foto museum ini.');
 
         if ($gallery->image_path && Storage::disk('public')->exists($gallery->image_path)) {
             Storage::disk('public')->delete($gallery->image_path);

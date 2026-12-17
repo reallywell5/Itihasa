@@ -51,15 +51,8 @@ class OfflineBookingController extends Controller
     public function store(StoreOfflineBookingRequest $request): RedirectResponse
     {
         $user = auth()->user();
-        $museum = $user->museum_id
-            ? Museum::with(['tickets' => fn ($q) => $q->orderBy('id')])->find($user->museum_id)
-            : null;
-
-        if (! $museum) {
-            return back()
-                ->withInput()
-                ->with('error', 'Akun petugas Anda belum terhubung dengan museum mana pun. Hubungi Admin.');
-        }
+        $museum = Museum::with(['tickets' => fn ($q) => $q->orderBy('id')])
+            ->findOrFail($user->museum_id);
 
         $validated = $request->validated();
         $bookingType = $validated['booking_type'];
@@ -102,9 +95,7 @@ class OfflineBookingController extends Controller
                     ? Ticket::where('museum_id', $museum->id)->findOrFail($validated['adult_ticket_id'])
                     : $fallbackAdult;
 
-                if (! $adultTicket) {
-                    return back()->withInput()->with('error', 'Tiket kategori Dewasa tidak tersedia untuk museum ini.');
-                }
+                abort_if(! $adultTicket, 422, 'Tiket kategori Dewasa tidak tersedia untuk museum ini.');
 
                 $adultQty += $reqAdultQty;
                 $totalPrice += $reqAdultQty * (int) $adultTicket->price;
@@ -121,9 +112,7 @@ class OfflineBookingController extends Controller
                     ? Ticket::where('museum_id', $museum->id)->findOrFail($validated['child_ticket_id'])
                     : $fallbackChild;
 
-                if (! $childTicket) {
-                    return back()->withInput()->with('error', 'Tiket kategori Anak-anak tidak tersedia untuk museum ini.');
-                }
+                abort_if(! $childTicket, 422, 'Tiket kategori Anak-anak tidak tersedia untuk museum ini.');
 
                 $childQty += $reqChildQty;
                 $totalPrice += $reqChildQty * (int) $childTicket->price;
@@ -212,9 +201,7 @@ class OfflineBookingController extends Controller
         $transaction->load(['booking.museum', 'payment', 'scannedBy']);
 
         $user = auth()->user();
-        if (! $user->museum_id || (int) $transaction->booking?->museum_id !== (int) $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke transaksi museum lain.');
-        }
+        abort_if(! $user->museum_id || (int) $transaction->booking?->museum_id !== (int) $user->museum_id, 403, 'Anda tidak memiliki akses ke transaksi museum lain.');
 
         return view('petugas.offline-booking.receipt', compact('transaction'));
     }

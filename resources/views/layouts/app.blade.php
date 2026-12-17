@@ -108,7 +108,7 @@
         </div>
 
         {{-- NAVIGATION LINKS --}}
-        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav id="admin-sidebar-nav" class="flex-1 p-3 space-y-1 overflow-y-auto">
             @if(Auth::user()?->isSuperAdmin())
                 {{-- ======================================================= --}}
                 {{-- MENU EKSKLUSIF SUPER ADMIN (EKOSISTEM GLOBAL)             --}}
@@ -315,7 +315,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
-                    <span>Rekap Kas Harian</span>
+                    <span>Rekap Kas Museum</span>
                 </a>
 
                 <a href="{{ route('payments.index') }}"
@@ -435,7 +435,7 @@
                 </a>
 
                 <a href="{{ route('admin.transactions.rekap') }}"
-                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.transactions.rekap') ? 'menu-active' : 'menu-normal' }}" title="Rekap Kas">
+                   class="p-2.5 rounded-xl transition {{ request()->routeIs('admin.transactions.rekap') ? 'menu-active' : 'menu-normal' }}" title="Rekap Kas Museum">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 </a>
 
@@ -670,7 +670,7 @@
                            class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition
                            {{ request()->routeIs('admin.transactions.rekap') ? 'menu-active' : 'menu-normal' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            <span>Rekap Kas Harian</span>
+                            <span>Rekap Kas Museum</span>
                         </a>
 
                         <a href="{{ route('payments.index') }}"
@@ -833,6 +833,34 @@
 </div>
 
 @stack('scripts')
+
+<script>
+    (function () {
+        const nav = document.getElementById('admin-sidebar-nav');
+        if (!nav) return;
+
+        const storageKey = 'itihasa_admin_sidebar_scroll';
+        const savedScroll = sessionStorage.getItem(storageKey);
+        if (savedScroll !== null) {
+            nav.scrollTop = parseInt(savedScroll, 10) || 0;
+        } else {
+            const activeLink = nav.querySelector('.menu-active');
+            if (activeLink) {
+                activeLink.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        nav.addEventListener('scroll', function () {
+            sessionStorage.setItem(storageKey, String(nav.scrollTop));
+        }, { passive: true });
+
+        nav.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+                sessionStorage.setItem(storageKey, String(nav.scrollTop));
+            });
+        });
+    })();
+</script>
 
 </body>
 </html>

@@ -56,21 +56,13 @@ class BookingController extends Controller
                 ? "Museum \"{$museum->name}\" saat ini sedang dalam masa renovasi / tutup sementara. Pemesanan tiket tidak dapat diproses."
                 : "Museum \"{$museum->name}\" saat ini sedang tidak beroperasi. Pemesanan tiket ditangguhkan.";
 
-            return back()
-                ->withInput()
-                ->with('error', $statusText)
-                ->with('swal_error', $statusText);
+            return $this->backWithError($statusText);
         }
 
         $isRombongan = (int) $request->jumlah_anggota >= 6;
 
         if ($museum->isClosedOnDate($request->visit_date)) {
-            $msg = "Museum \"{$museum->name}\" tutup pada tanggal {$request->visit_date}. Silakan pilih tanggal kunjungan lain.";
-
-            return back()
-                ->withInput()
-                ->with('error', $msg)
-                ->with('swal_error', $msg);
+            return $this->backWithError("Museum \"{$museum->name}\" tutup pada tanggal {$request->visit_date}. Silakan pilih tanggal kunjungan lain.");
         }
 
         if ($request->visit_date === now()->toDateString()) {
@@ -78,14 +70,9 @@ class BookingController extends Controller
 
             // Blokir hanya jika waktu saat ini sudah melewati jam tutup operasional museum hari ini
             if ($bounds && now()->format('H:i') > $bounds['close']) {
-                $msg = "Museum \"{$museum->name}\" sudah selesai beroperasi untuk hari ini (jam operasional "
+                return $this->backWithError("Museum \"{$museum->name}\" sudah selesai beroperasi untuk hari ini (jam operasional "
                     .$bounds['open'].' - '.$bounds['close']
-                    .'). Silakan pilih tanggal kunjungan lain.';
-
-                return back()
-                    ->withInput()
-                    ->with('error', $msg)
-                    ->with('swal_error', $msg);
+                    .'). Silakan pilih tanggal kunjungan lain.');
             }
         }
 
@@ -122,10 +109,7 @@ class BookingController extends Controller
                 $sisaKuota = max(0, $slot - $sudahTerjual);
 
                 if ($qty > $sisaKuota) {
-                    return back()
-                        ->withInput()
-                        ->with('error', "Kuota tiket \"{$ticket->ticket_name}\" untuk tanggal {$request->visit_date} tidak mencukupi. Sisa kuota: {$sisaKuota}.")
-                        ->with('swal_error', "Kuota tiket \"{$ticket->ticket_name}\" untuk tanggal {$request->visit_date} tidak mencukupi. Sisa kuota: {$sisaKuota}.");
+                    return $this->backWithError("Kuota tiket \"{$ticket->ticket_name}\" untuk tanggal {$request->visit_date} tidak mencukupi. Sisa kuota: {$sisaKuota}.");
                 }
 
                 $total += $qty * $ticket->price;
@@ -148,19 +132,13 @@ class BookingController extends Controller
             }
 
             if (empty($ticketData)) {
-                return back()
-                    ->withInput()
-                    ->with('error', 'Pilih minimal 1 tiket sebelum melanjutkan.')
-                    ->with('swal_error', 'Pilih minimal 1 tiket sebelum melanjutkan.');
+                return $this->backWithError('Pilih minimal 1 tiket sebelum melanjutkan.');
             }
 
             // Pastikan jumlah anggota yang diisi sesuai dengan total tiket yang dipilih
             $totalTiket = $adultQty + $studentQty + $childQty;
             if ((int) $request->jumlah_anggota !== $totalTiket) {
-                return back()
-                    ->withInput()
-                    ->with('error', "Jumlah anggota ({$request->jumlah_anggota} orang) harus sama dengan total tiket yang dipilih ({$totalTiket} tiket).")
-                    ->with('swal_error', "Jumlah anggota ({$request->jumlah_anggota} orang) harus sama dengan total tiket yang dipilih ({$totalTiket} tiket).");
+                return $this->backWithError("Jumlah anggota ({$request->jumlah_anggota} orang) harus sama dengan total tiket yang dipilih ({$totalTiket} tiket).");
             }
 
             // Kalkulasi Promo Diskon jika ada
@@ -175,14 +153,25 @@ class BookingController extends Controller
                         $q->where('museum_id', $museum->id)
                             ->orWhereNull('museum_id');
                     })
+                    ->lockForUpdate()
                     ->first();
 
                 if ($promo && $promo->isValid($request->visit_date)) {
                     $discountAmount = $promo->calculateDiscount($total);
                     if ($discountAmount > 0) {
-                        $promoId = $promo->id;
-                        $promoCode = $promo->code;
-                        $promo->increment('used_count');
+                        $claimed = Promo::where('id', $promo->id)
+                            ->where(function ($q) {
+                                $q->where('quota', '<=', 0)
+                                    ->orWhereColumn('used_count', '<', 'quota');
+                            })
+                            ->increment('used_count');
+
+                        if ($claimed > 0) {
+                            $promoId = $promo->id;
+                            $promoCode = $promo->code;
+                        } else {
+                            $discountAmount = 0;
+                        }
                     }
                 }
             }
@@ -222,11 +211,7 @@ class BookingController extends Controller
                 'manifest' => $manifestData,
             ]);
 
-            try {
-                app(NotificationService::class)->notifyBookingCreated($booking);
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal kirim notifikasi booking created: '.$e->getMessage());
-            }
+            rescue(fn () => app(NotificationService::class)->notifyBookingCreated($booking));
 
             return redirect()
                 ->route('user.payment', $booking->id)
@@ -357,16 +342,12 @@ class BookingController extends Controller
         }
 
         if (in_array($booking->status, ['cancelled', 'expired'])) {
-            $msg = 'Booking ini sudah tidak bisa dibatalkan.';
-
-            return back()->with('error', $msg)->with('swal_error', $msg);
+            return $this->backWithError('Booking ini sudah tidak bisa dibatalkan.', false);
         }
 
         $sudahDipakai = $booking->transactions()->whereNotNull('used_at')->exists();
         if ($sudahDipakai) {
-            $msg = 'Tiket sudah digunakan, tidak bisa dibatalkan.';
-
-            return back()->with('error', $msg)->with('swal_error', $msg);
+            return $this->backWithError('Tiket sudah digunakan, tidak bisa dibatalkan.', false);
         }
 
         $sudahBayar = $booking->transactions()->where('payment_status', 'paid')->exists();
@@ -377,9 +358,7 @@ class BookingController extends Controller
             $cutoff = $visitStart->copy()->subHours(12);
 
             if (now()->greaterThan($cutoff)) {
-                $msg = 'Pembatalan untuk tiket yang sudah dibayar hanya bisa dilakukan maksimal 12 jam sebelum kunjungan.';
-
-                return back()->with('error', $msg)->with('swal_error', $msg);
+                return $this->backWithError('Pembatalan untuk tiket yang sudah dibayar hanya bisa dilakukan maksimal 12 jam sebelum kunjungan.', false);
             }
         }
 
@@ -389,36 +368,55 @@ class BookingController extends Controller
             'cancellation_reason.required' => 'Alasan pembatalan wajib diisi.',
         ]);
 
-        DB::transaction(function () use ($booking, $validated) {
-            $booking->update([
+        $cancelResult = DB::transaction(function () use ($booking, $validated) {
+            $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+
+            if (in_array($lockedBooking->status, ['cancelled', 'expired'])) {
+                return 'already_cancelled';
+            }
+
+            if ($lockedBooking->transactions()->whereNotNull('used_at')->lockForUpdate()->exists()) {
+                return 'already_used';
+            }
+
+            $lockedBooking->update([
                 'status' => 'cancelled',
                 'cancellation_reason' => $validated['cancellation_reason'],
                 'cancelled_at' => now(),
             ]);
 
             // Sinkronkan status payment pada seluruh transaksi yang dibatalkan
-            $txIds = $booking->transactions()
+            $txIds = $lockedBooking->transactions()
                 ->whereIn('payment_status', ['pending', 'paid'])
+                ->lockForUpdate()
                 ->pluck('id');
 
-            $booking->transactions()
+            $lockedBooking->transactions()
                 ->whereIn('id', $txIds)
                 ->update(['payment_status' => 'cancelled']);
 
             Payment::whereIn('transaction_id', $txIds)
-                ->update(['payment_status' => 'cancelled']);
+                ->update(['payment_status' => 'failed']);
 
             // Kembalikan kuota kupon diskon promo yang sempat diklaim
-            if ($booking->promo_id && $booking->promo) {
-                $booking->promo->decrement('used_count');
+            if ($lockedBooking->promo_id) {
+                Promo::where('id', $lockedBooking->promo_id)
+                    ->where('used_count', '>', 0)
+                    ->decrement('used_count');
             }
 
-            try {
-                app(NotificationService::class)->notifyBookingCancelled($booking, $validated['cancellation_reason']);
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal kirim notifikasi booking cancelled: '.$e->getMessage());
-            }
+            rescue(fn () => app(NotificationService::class)->notifyBookingCancelled($lockedBooking, $validated['cancellation_reason']));
+
+            return 'ok';
         });
+
+        if ($cancelResult === 'already_cancelled') {
+            return $this->backWithError('Booking ini sudah tidak bisa dibatalkan.', false);
+        }
+
+        if ($cancelResult === 'already_used') {
+            return $this->backWithError('Tiket sudah digunakan, tidak bisa dibatalkan.', false);
+        }
 
         return redirect()
             ->route('user.profile')
@@ -437,9 +435,7 @@ class BookingController extends Controller
         }
 
         if (! $booking->isReschedulable()) {
-            $msg = 'Tiket tidak memenuhi syarat perubahan jadwal (pengubahan mandiri hanya berlaku untuk tiket aktif berstatus lunas, maksimal 1 kali, dan diajukan selambat-lambatnya H-1 sebelum tanggal kunjungan awal).';
-
-            return back()->with('error', $msg)->with('swal_error', $msg);
+            return $this->backWithError('Tiket tidak memenuhi syarat perubahan jadwal (pengubahan mandiri hanya berlaku untuk tiket aktif berstatus lunas, maksimal 1 kali, dan diajukan selambat-lambatnya H-1 sebelum tanggal kunjungan awal).', false);
         }
 
         $request->validate([
@@ -453,9 +449,7 @@ class BookingController extends Controller
         $museum = $booking->museum;
 
         if ($museum->isClosedOnDate($request->new_visit_date)) {
-            $msg = "Museum \"{$museum->name}\" tutup pada tanggal {$request->new_visit_date}. Silakan pilih tanggal lain.";
-
-            return back()->withInput()->with('error', $msg)->with('swal_error', $msg);
+            return $this->backWithError("Museum \"{$museum->name}\" tutup pada tanggal {$request->new_visit_date}. Silakan pilih tanggal lain.");
         }
 
         // Cek ketersediaan kuota tiket di tanggal baru
@@ -480,9 +474,7 @@ class BookingController extends Controller
                     $sisaKuota = max(0, $slot - $sudahTerjual);
 
                     if ($qty > $sisaKuota) {
-                        $msg = "Kuota tiket \"{$ticket->ticket_name}\" pada tanggal {$request->new_visit_date} tidak mencukupi (sisa: {$sisaKuota}).";
-
-                        return back()->withInput()->with('error', $msg)->with('swal_error', $msg);
+                        return $this->backWithError("Kuota tiket \"{$ticket->ticket_name}\" pada tanggal {$request->new_visit_date} tidak mencukupi (sisa: {$sisaKuota}).");
                     }
                 }
             }
@@ -512,5 +504,15 @@ class BookingController extends Controller
             ($request->new_time_slot ? " ({$request->new_time_slot})" : '').'. E-tiket Anda telah diperbarui.';
 
         return back()->with('success', $msg)->with('swal_success', $msg);
+    }
+
+    private function backWithError(string $message, bool $withInput = true)
+    {
+        $response = back();
+        if ($withInput) {
+            $response = $response->withInput();
+        }
+
+        return $response->with('error', $message)->with('swal_error', $message);
     }
 }

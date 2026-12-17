@@ -38,18 +38,18 @@ class TransactionWebController extends Controller
     }
 
     /**
-     * Helper data kalkulasi rekap kas harian.
+     * Helper data kalkulasi rekap kas museum (harian, mingguan, bulanan, tahunan 1 tahun).
      */
     private function getRekapKasData(Request $request): array
     {
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
 
-        $date = $request->input('date', Carbon::today()->toDateString());
+        $periodData = $this->resolveRekapPeriod($request);
 
         $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo'])
             ->where('payment_status', 'paid')
-            ->whereDate('created_at', $date)
+            ->whereBetween('created_at', [$periodData['startDate'], $periodData['endDate']])
             ->when(! $isSuperAdmin, function ($q) use ($user) {
                 $q->whereHas('booking', function ($bq) use ($user) {
                     $bq->where('museum_id', $user->museum_id);
@@ -77,24 +77,81 @@ class TransactionWebController extends Controller
 
         $totalPax = $transactions->sum(function ($t) {
             $b = $t->booking;
-            if (! $b) {
-                return (int) ($t->scanned_pax ?: 1);
-            }
+            $paxFromQtys = $b ? ((int) ($b->adult_qty ?? 0) + (int) ($b->student_qty ?? 0) + (int) ($b->child_qty ?? 0)) : 0;
 
-            $paxFromQtys = (int) ($b->adult_qty ?? 0) + (int) ($b->student_qty ?? 0) + (int) ($b->child_qty ?? 0);
-
-            return $paxFromQtys > 0 ? $paxFromQtys : (int) ($b->jumlah_anggota ?: ($t->scanned_pax ?: 1));
+            return $paxFromQtys > 0 ? $paxFromQtys : (int) (($b?->jumlah_anggota ?: $t->scanned_pax) ?: 1);
         });
 
-        return compact(
+        return array_merge($periodData, compact(
             'transactions',
-            'date',
             'totalCash',
             'totalDigital',
             'totalAmount',
             'totalDiscounts',
             'totalPax',
             'isSuperAdmin'
+        ));
+    }
+
+    /**
+     * Tentukan rentang waktu rekap kas museum (harian, mingguan, bulanan, atau tahunan 1 tahun saja).
+     *
+     * @return array<string, mixed>
+     */
+    private function resolveRekapPeriod(Request $request): array
+    {
+        $period = (string) $request->input('period', 'daily');
+        if (! in_array($period, ['daily', 'weekly', 'monthly', 'yearly'], true)) {
+            $period = 'daily';
+        }
+
+        $today = Carbon::today();
+        $date = (string) $request->input('date', $today->toDateString());
+        $month = (string) $request->input('month', $today->format('Y-m'));
+        // Rekap tahunan dibatasi hanya selama 1 tahun berjalan
+        $year = $today->year;
+
+        if ($period === 'weekly') {
+            $anchor = Carbon::parse($date);
+            $startDate = $anchor->copy()->startOfWeek();
+            $endDate = $anchor->copy()->endOfWeek();
+            $periodLabel = 'Mingguan ('.$startDate->translatedFormat('d M Y').' - '.$endDate->translatedFormat('d M Y').')';
+            $periodTitle = 'Mingguan';
+            $filenameSuffix = 'mingguan-'.$startDate->format('Ymd').'-'.$endDate->format('Ymd');
+        } elseif ($period === 'monthly') {
+            $anchor = preg_match('/^\d{4}-\d{2}$/', $month) ? Carbon::createFromFormat('Y-m', $month) : $today->copy();
+            $month = $anchor->format('Y-m');
+            $startDate = $anchor->copy()->startOfMonth();
+            $endDate = $anchor->copy()->endOfMonth();
+            $periodLabel = 'Bulanan ('.$startDate->translatedFormat('F Y').')';
+            $periodTitle = 'Bulanan';
+            $filenameSuffix = 'bulanan-'.$month;
+        } elseif ($period === 'yearly') {
+            $startDate = Carbon::create($year, 1, 1)->startOfDay();
+            $endDate = Carbon::create($year, 12, 31)->endOfDay();
+            $periodLabel = 'Tahunan — Tahun '.$year.' (Rekap 1 Tahun)';
+            $periodTitle = 'Tahunan';
+            $filenameSuffix = 'tahunan-'.$year;
+        } else {
+            $anchor = Carbon::parse($date);
+            $date = $anchor->toDateString();
+            $startDate = $anchor->copy()->startOfDay();
+            $endDate = $anchor->copy()->endOfDay();
+            $periodLabel = 'Harian ('.$startDate->translatedFormat('d F Y').')';
+            $periodTitle = 'Harian';
+            $filenameSuffix = 'harian-'.$date;
+        }
+
+        return compact(
+            'period',
+            'date',
+            'month',
+            'year',
+            'startDate',
+            'endDate',
+            'periodLabel',
+            'periodTitle',
+            'filenameSuffix'
         );
     }
 
@@ -106,13 +163,11 @@ class TransactionWebController extends Controller
         $user = Auth::user();
         $isSuperAdmin = $user->isSuperAdmin();
 
-        $date = $request->input('date', Carbon::today()->toDateString());
+        $periodData = $this->resolveRekapPeriod($request);
 
         $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo'])
             ->where('payment_status', 'paid')
-            ->when($request->filled('date'), function ($q) use ($date) {
-                $q->whereDate('created_at', $date);
-            })
+            ->whereBetween('created_at', [$periodData['startDate'], $periodData['endDate']])
             ->when(! $isSuperAdmin, function ($q) use ($user) {
                 $q->whereHas('booking', function ($bq) use ($user) {
                     $bq->where('museum_id', $user->museum_id);
@@ -120,7 +175,7 @@ class TransactionWebController extends Controller
             })
             ->orderBy('created_at', 'desc');
 
-        $filename = 'rekap-transaksi-itihasa-'.$date.'.csv';
+        $filename = 'rekap-kas-museum-'.$periodData['filenameSuffix'].'.csv';
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -193,9 +248,7 @@ class TransactionWebController extends Controller
 
         $ticket = Ticket::with('museum')->findOrFail($validated['ticket_id']);
 
-        if (! $isSuperAdmin && $ticket->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak berhak menjual tiket untuk museum lain.');
-        }
+        abort_if(! $isSuperAdmin && $ticket->museum_id !== $user->museum_id, 403, 'Anda tidak berhak menjual tiket untuk museum lain.');
 
         $qty = (int) $validated['qty'];
         $total = $ticket->price * $qty;
@@ -207,8 +260,8 @@ class TransactionWebController extends Controller
             $booking = Booking::create([
                 'user_id' => $user->id,
                 'museum_id' => $ticket->museum_id,
-                'ticket_id' => $ticket->id,
                 'nama_penanggung_jawab' => $namaPengunjung,
+                'kota_asal' => 'Loket Fisik',
                 'no_hp' => $validated['no_hp'] ?? '-',
                 'jumlah_anggota' => $qty,
                 'visit_date' => $today,
@@ -250,44 +303,13 @@ class TransactionWebController extends Controller
                 'paid_at' => now(),
             ]);
 
-            try {
-                app(NotificationService::class)->notifyPaymentSuccess($tx);
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal notifikasi payment POS: '.$e->getMessage());
-            }
+            rescue(fn () => app(NotificationService::class)->notifyPaymentSuccess($tx));
 
             return $tx;
         });
 
         return redirect()
-            ->route('transactions.index')
+            ->route('admin.transactions.rekap')
             ->with('success', "Tiket loket berhasil diterbitkan untuk {$qty} pengunjung (Invoice: {$transaction->invoice_code}). Transaksi otomatis tercatat pada Rekap Kas Harian.");
-    }
-
-    public function show(Transaction $transaction)
-    {
-        $user = Auth::user();
-
-        if (
-            $transaction->payment_status === 'pending' &&
-            $transaction->expired_at &&
-            now()->greaterThan($transaction->expired_at)
-        ) {
-            $transaction->update([
-                'payment_status' => 'failed',
-            ]);
-
-            $transaction->refresh();
-        }
-
-        $transaction->load(['booking.user', 'booking.museum']);
-
-        if (! $user->isSuperAdmin() && $transaction->booking?->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses ke transaksi museum ini.');
-        }
-
-        return view('admin.transactions.show', [
-            'transaction' => $transaction,
-        ]);
     }
 }

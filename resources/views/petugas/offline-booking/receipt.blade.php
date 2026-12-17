@@ -12,12 +12,8 @@
 <div class="space-y-4 sm:space-y-5">
 
     @if (session('success'))
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-4">
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold">
             <span>✓ {{ session('success') }}</span>
-            <a href="{{ route('petugas.offline-booking.create') }}"
-               class="text-xs font-bold text-emerald-700 hover:underline shrink-0">
-                + Transaksi Baru
-            </a>
         </div>
     @endif
 

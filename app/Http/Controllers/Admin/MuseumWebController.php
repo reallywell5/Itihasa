@@ -55,18 +55,14 @@ class MuseumWebController extends Controller
 
     public function create()
     {
-        if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat menambahkan museum baru.');
-        }
+        abort_if(! auth()->user()->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menambahkan museum baru.');
 
         return view('admin.museums.create');
     }
 
     public function store(Request $request)
     {
-        if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat menambahkan museum baru.');
-        }
+        abort_if(! auth()->user()->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menambahkan museum baru.');
 
         $validated = $this->validateMuseum($request);
 
@@ -126,9 +122,7 @@ class MuseumWebController extends Controller
     public function edit(Museum $museum)
     {
         $user = auth()->user();
-        if (! $user->isSuperAdmin() && $museum->id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk mengedit museum ini.');
-        }
+        abort_if(! $user->isSuperAdmin() && $museum->id !== $user->museum_id, 403, 'Anda tidak memiliki akses untuk mengedit museum ini.');
 
         return view('admin.museums.edit', compact('museum'));
     }
@@ -136,9 +130,7 @@ class MuseumWebController extends Controller
     public function update(Request $request, Museum $museum)
     {
         $user = auth()->user();
-        if (! $user->isSuperAdmin() && $museum->id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk mengedit museum ini.');
-        }
+        abort_if(! $user->isSuperAdmin() && $museum->id !== $user->museum_id, 403, 'Anda tidak memiliki akses untuk mengedit museum ini.');
 
         $validated = $this->validateMuseum($request);
 
@@ -169,9 +161,7 @@ class MuseumWebController extends Controller
 
     public function destroy(Museum $museum)
     {
-        if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat menghapus museum.');
-        }
+        abort_if(! auth()->user()->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat menghapus museum.');
 
         $museumName = $museum->name;
         $museumId = $museum->id;
@@ -199,9 +189,7 @@ class MuseumWebController extends Controller
      */
     public function updateStatus(Request $request, Museum $museum)
     {
-        if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat mengubah status operasional museum.');
-        }
+        abort_if(! auth()->user()->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat mengubah status operasional museum.');
 
         $validated = $request->validate([
             'status' => 'required|in:active,renovation,inactive',

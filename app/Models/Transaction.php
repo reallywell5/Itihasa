@@ -46,11 +46,6 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'scanned_by_user_id');
     }
 
-    public function qrCode()
-    {
-        return $this->hasOne(QrCode::class);
-    }
-
     /**
      * Sisa anggota/pax rombongan yang belum masuk gate.
      */

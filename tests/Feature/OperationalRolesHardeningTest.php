@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Museum;
+use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -249,5 +250,38 @@ class OperationalRolesHardeningTest extends TestCase
             ->get(route('admin.audit-logs.index'))
             ->assertOk()
             ->assertSee('Audit Log Aktivitas');
+    }
+
+    public function test_petugas_can_create_offline_booking_without_column_error(): void
+    {
+        $museum = $this->createMuseum('Museum KAA');
+        $museum->update([
+            'operational_hours' => collect(Museum::dayKeys())->mapWithKeys(fn ($d) => [
+                $d => ['closed' => false, 'sessions' => [['open' => '08:00', 'close' => '17:00']]],
+            ])->all(),
+        ]);
+        $staff = $this->createUser('staff-offline@example.com', 'staff', $museum->id);
+        $ticket = Ticket::create([
+            'museum_id' => $museum->id,
+            'ticket_name' => 'Umum (Gratis)',
+            'price' => 0,
+            'slot' => 100,
+        ]);
+
+        $response = $this->actingAs($staff)->post(route('petugas.offline-booking.store'), [
+            'booking_type' => 'individu',
+            'nama_lengkap' => 'Aurell',
+            'time_slot' => '08:30 - 11:00',
+            'payment_method' => 'cash',
+            'ticket_id' => $ticket->id,
+            'quantity' => 1,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('bookings', [
+            'museum_id' => $museum->id,
+            'nama_penanggung_jawab' => 'Aurell',
+            'is_offline' => true,
+        ]);
     }
 }

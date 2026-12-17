@@ -36,13 +36,7 @@ class EmailVerificationController extends Controller
             return redirect()->route('user.profile');
         }
 
-        try {
-            $request->user()->sendEmailVerificationNotification();
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal mengirim ulang email verifikasi: '.$e->getMessage());
-
-            return back()->with('error', 'Gagal mengirim email verifikasi. Pastikan layanan email aktif.');
-        }
+        rescue(fn () => $request->user()->sendEmailVerificationNotification());
 
         return back()->with('success', 'Tautan verifikasi baru telah dikirim ke alamat email Anda.');
     }

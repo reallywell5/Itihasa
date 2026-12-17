@@ -70,15 +70,7 @@ class ReviewWebController extends Controller
      */
     public function reply(Request $request, Review $review)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Hanya Admin Museum yang dapat memberikan tanggapan resmi atas ulasan museumnya.');
-        }
-
-        if ($review->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk menanggapi ulasan museum ini.');
-        }
+        $this->authorizeReviewManagement($review);
 
         $request->validate([
             'admin_reply' => 'required|string|max:1000',
@@ -102,11 +94,7 @@ class ReviewWebController extends Controller
      */
     public function destroyReply(Review $review)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin() || $review->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk menghapus tanggapan ulasan ini.');
-        }
+        $this->authorizeReviewManagement($review);
 
         $review->update([
             'admin_reply' => null,
@@ -120,15 +108,7 @@ class ReviewWebController extends Controller
 
     public function destroy(Review $review)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki hak pemantauan. Penghapusan ulasan merupakan wewenang Admin Museum.');
-        }
-
-        if ($review->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk menghapus ulasan museum ini.');
-        }
+        $this->authorizeReviewManagement($review);
 
         $review->delete();
 
@@ -142,15 +122,7 @@ class ReviewWebController extends Controller
      */
     public function dismissReports(Review $review)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki hak pemantauan. Moderasi ulasan merupakan wewenang Admin Museum.');
-        }
-
-        if ($review->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk memoderasi ulasan museum ini.');
-        }
+        $this->authorizeReviewManagement($review);
 
         $review->reports()->delete();
 
@@ -164,15 +136,7 @@ class ReviewWebController extends Controller
      */
     public function toggleHide(Review $review)
     {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Super Admin hanya memiliki hak pemantauan. Moderasi ulasan merupakan wewenang Admin Museum.');
-        }
-
-        if ($review->museum_id !== $user->museum_id) {
-            abort(403, 'Anda tidak memiliki akses untuk memoderasi ulasan museum ini.');
-        }
+        $this->authorizeReviewManagement($review);
 
         $review->update([
             'is_hidden' => ! $review->is_hidden,
@@ -185,5 +149,12 @@ class ReviewWebController extends Controller
         return redirect()
             ->route('admin.reviews.index')
             ->with('success', $statusText);
+    }
+
+    private function authorizeReviewManagement(Review $review): void
+    {
+        $user = Auth::user();
+        abort_if($user->isSuperAdmin(), 403, 'Super Admin hanya memiliki hak pemantauan. Moderasi ulasan merupakan wewenang Admin Museum.');
+        abort_if($review->museum_id !== $user->museum_id, 403, 'Anda tidak memiliki akses untuk memoderasi ulasan museum ini.');
     }
 }

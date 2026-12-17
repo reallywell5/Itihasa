@@ -60,17 +60,12 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        try {
-            $user->sendEmailVerificationNotification();
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal mengirim email verifikasi saat registrasi: '.$e->getMessage());
-        }
+        rescue(fn () => $user->sendEmailVerificationNotification());
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        session()->forget('url.intended');
 
-        return redirect()->intended(route('user.home'))
-            ->with('success', 'Pendaftaran berhasil! Selamat datang di Itihasa.');
+        return redirect()->route('login')
+            ->with('success', 'Pendaftaran berhasil! Silakan masuk menggunakan akun yang baru Anda daftarkan.');
     }
 
     public function login(Request $request)
@@ -112,6 +107,13 @@ class AuthController extends Controller
             session()->forget('url.intended');
 
             return redirect()->route('petugas.dashboard');
+        }
+
+        // Pastikan pengunjung (visitor) tidak pernah diarahkan ke halaman khusus Admin/Petugas
+        $intended = (string) session('url.intended', '');
+        $intendedPath = $intended !== '' ? (parse_url($intended, PHP_URL_PATH) ?: '') : '';
+        if (str_starts_with($intendedPath, '/admin') || str_starts_with($intendedPath, '/petugas')) {
+            session()->forget('url.intended');
         }
 
         // Halaman terakhir yang dibuka HANYA diperuntukkan bagi pengunjung (visitor)
@@ -166,7 +168,11 @@ class AuthController extends Controller
         $path = parse_url($previous, PHP_URL_PATH) ?: '/';
         $excludedPaths = ['/login', '/register', '/logout'];
 
-        if (! in_array($path, $excludedPaths, true)) {
+        if (
+            ! in_array($path, $excludedPaths, true)
+            && ! str_starts_with($path, '/admin')
+            && ! str_starts_with($path, '/petugas')
+        ) {
             session()->put('url.intended', $previous);
         }
     }

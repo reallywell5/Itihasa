@@ -83,32 +83,11 @@ class PetugasController extends Controller
             ->with('success', 'Akun petugas lapangan berhasil ditambahkan.');
     }
 
-    public function show($id)
-    {
-        $user = auth()->user();
-        $isSuperAdmin = $user->isSuperAdmin();
-        $adminMuseumId = $user->museum_id;
-
-        $petugas = User::where('role', 'staff')
-            ->when(! $isSuperAdmin, function ($q) use ($adminMuseumId) {
-                $q->where('museum_id', $adminMuseumId);
-            })
-            ->findOrFail($id);
-
-        return redirect()->route('admin.petugas.edit', $petugas->id);
-    }
-
     public function edit($id)
     {
         $user = auth()->user();
         $isSuperAdmin = $user->isSuperAdmin();
-        $adminMuseumId = $user->museum_id;
-
-        $petugas = User::where('role', 'staff')
-            ->when(! $isSuperAdmin, function ($q) use ($adminMuseumId) {
-                $q->where('museum_id', $adminMuseumId);
-            })
-            ->findOrFail($id);
+        $petugas = $this->findScopedPetugas($id);
 
         $museums = $isSuperAdmin ? Museum::orderBy('name')->get() : collect();
         $museum = $isSuperAdmin ? $petugas->museum : $user->museum;
@@ -118,15 +97,8 @@ class PetugasController extends Controller
 
     public function update(Request $request, $id)
     {
-        $user = auth()->user();
-        $isSuperAdmin = $user->isSuperAdmin();
-        $adminMuseumId = $user->museum_id;
-
-        $petugas = User::where('role', 'staff')
-            ->when(! $isSuperAdmin, function ($q) use ($adminMuseumId) {
-                $q->where('museum_id', $adminMuseumId);
-            })
-            ->findOrFail($id);
+        $isSuperAdmin = auth()->user()->isSuperAdmin();
+        $petugas = $this->findScopedPetugas($id);
 
         $rules = [
             'name' => 'required|string|max:255',
@@ -163,20 +135,21 @@ class PetugasController extends Controller
 
     public function destroy($id)
     {
-        $user = auth()->user();
-        $isSuperAdmin = $user->isSuperAdmin();
-        $adminMuseumId = $user->museum_id;
-
-        $petugas = User::where('role', 'staff')
-            ->when(! $isSuperAdmin, function ($q) use ($adminMuseumId) {
-                $q->where('museum_id', $adminMuseumId);
-            })
-            ->findOrFail($id);
+        $petugas = $this->findScopedPetugas($id);
 
         $petugas->delete();
 
         return redirect()
             ->route('admin.petugas.index')
             ->with('success', 'Akun petugas berhasil dihapus.');
+    }
+
+    private function findScopedPetugas(int|string $id): User
+    {
+        $user = auth()->user();
+
+        return User::where('role', 'staff')
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('museum_id', $user->museum_id))
+            ->findOrFail($id);
     }
 }

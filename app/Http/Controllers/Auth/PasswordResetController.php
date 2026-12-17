@@ -25,15 +25,7 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        try {
-            $status = Password::sendResetLink($request->only('email'));
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal mengirim email reset password: '.$e->getMessage());
-
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Gagal mengirim email reset kata sandi. Pastikan konfigurasi email server aktif.']);
-        }
+        $status = rescue(fn () => Password::sendResetLink($request->only('email')));
 
         if ($status === Password::RESET_LINK_SENT) {
             return back()->with('success', 'Tautan reset kata sandi telah dikirim ke alamat email Anda.');

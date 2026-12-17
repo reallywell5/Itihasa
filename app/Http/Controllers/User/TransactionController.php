@@ -14,10 +14,7 @@ class TransactionController extends Controller
             'booking.user',
         ])->findOrFail($id);
 
-        // Hanya user pemilik booking yang bisa akses
-        if ($transaction->booking->user_id !== auth()->id()) {
-            abort(403);
-        }
+        abort_if($transaction->booking->user_id !== auth()->id(), 403);
 
         return view('user.transaction.show', compact('transaction'));
     }
@@ -30,10 +27,7 @@ class TransactionController extends Controller
             'booking.review',
         ])->findOrFail($id);
 
-        // Hanya user pemilik booking yang bisa akses
-        if ($transaction->booking->user_id !== auth()->id()) {
-            abort(403);
-        }
+        abort_if($transaction->booking->user_id !== auth()->id(), 403);
 
         // Hanya transaksi yang sudah paid yang bisa akses QR Code
         if ($transaction->payment_status !== 'paid') {

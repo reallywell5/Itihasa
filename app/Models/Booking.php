@@ -115,29 +115,16 @@ class Booking extends Model
         }
 
         $fallback = [];
-        if ($this->adult_qty > 0) {
-            $fallback[] = [
-                'ticket_name' => 'Dewasa',
-                'qty' => (int) $this->adult_qty,
-                'price' => 0,
-                'subtotal' => 0,
-            ];
-        }
-        if ($this->student_qty > 0) {
-            $fallback[] = [
-                'ticket_name' => 'Pelajar',
-                'qty' => (int) $this->student_qty,
-                'price' => 0,
-                'subtotal' => 0,
-            ];
-        }
-        if ($this->child_qty > 0) {
-            $fallback[] = [
-                'ticket_name' => 'Anak-anak',
-                'qty' => (int) $this->child_qty,
-                'price' => 0,
-                'subtotal' => 0,
-            ];
+        foreach (['adult_qty' => 'Dewasa', 'student_qty' => 'Pelajar', 'child_qty' => 'Anak-anak'] as $field => $label) {
+            $qty = (int) $this->{$field};
+            if ($qty > 0) {
+                $fallback[] = [
+                    'ticket_name' => $label,
+                    'qty' => $qty,
+                    'price' => 0,
+                    'subtotal' => 0,
+                ];
+            }
         }
 
         return $fallback;
